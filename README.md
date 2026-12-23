@@ -8,13 +8,13 @@
 
 | الملف | إيه ده |
 | --- | --- |
-| **Hesseti-1.2.3.apk** | تطبيق المدرسين. ده اللي بيتثبت عند المدرس، وبيحتاج كود تفعيل. |
+| **Hesseti-1.2.5.apk** | تطبيق المدرسين. ده اللي بيتثبت عند المدرس، وبيحتاج كود تفعيل. |
 | **HessetiKeygen-1.0.0.apk** | تطبيق التفعيل. لصاحب البرنامج: بتحط فيه رقم جهاز المدرس، تختار المدة، فيطلعلك الكود. |
 
 تحميل مباشر:
 
-- [Hesseti-1.2.3.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.3/Hesseti-1.2.3.apk)
-- [HessetiKeygen-1.0.0.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.3/HessetiKeygen-1.0.0.apk)
+- [Hesseti-1.2.5.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.5/Hesseti-1.2.5.apk)
+- [HessetiKeygen-1.0.0.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.5/HessetiKeygen-1.0.0.apk)
 
 ## التركيب
 
@@ -30,10 +30,11 @@
 - كل البيانات على الجهاز، مفيش سيرفر ومفيش صلاحيات.
 - التفعيل أوفلاين بالكامل، ولما المدة تخلص التطبيق بيقفل لوحده لحد التجديد.
 - التحديثات بتتركب فوق النسخة القديمة والبيانات بتفضل زي ما هي.
+- الواجهة متظبطة على الشاشات الضيقة وحجم الخط الكبير: مفيش تداخل ولا نص مقطوع.
 
 ## البصمة SHA-256
 
 ```
-a40d8105cd975e66164403f78da9cbd4e760d73c48916c20a79b9bbf3695fec7  Hesseti-1.2.3.apk
+5cc1087636c736a1fac04524e483b082ba5872a4fd6ac26f4ab88d09543371ea  Hesseti-1.2.5.apk
 f0e4c5d50cc53df4287f8857e72fbd41aa178b5f4fc804b072bebfa863194754  HessetiKeygen-1.0.0.apk
 ```
