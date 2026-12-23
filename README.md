@@ -8,20 +8,21 @@
 
 | الملف | إيه ده |
 | --- | --- |
-| **Hesseti-1.2.0.apk** | تطبيق المدرسين. ده اللي بيتثبت عند المدرس، وبيحتاج كود تفعيل. |
+| **Hesseti-1.2.2.apk** | تطبيق المدرسين. ده اللي بيتثبت عند المدرس، وبيحتاج كود تفعيل. |
 | **HessetiKeygen-1.0.0.apk** | تطبيق التفعيل. لصاحب البرنامج: بتحط فيه رقم جهاز المدرس، تختار المدة، فيطلعلك الكود. |
 
 تحميل مباشر:
 
-- [Hesseti-1.2.0.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.0/Hesseti-1.2.0.apk)
-- [HessetiKeygen-1.0.0.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.0/HessetiKeygen-1.0.0.apk)
+- [Hesseti-1.2.2.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.2/Hesseti-1.2.2.apk)
+- [HessetiKeygen-1.0.0.apk](https://github.com/yasergmover-sudo/hesseti/releases/download/v1.2.2/HessetiKeygen-1.0.0.apk)
 
 ## التركيب
 
 1. نزّل ملف الـAPK على الموبايل.
 2. افتح الملف. لو الأندرويد سأل عن التثبيت من مصدر غير معروف، اسمح للمتصفح أو مدير الملفات.
-3. افتح «حصّتي». أول شاشة هي شاشة التفعيل، وفيها رقم الجهاز.
-4. ابعت الرقم لصاحب البرنامج، وهيوصلك كود التفعيل، حطه واضغط «تفعيل».
+3. لو عندك نسخة قديمة، هتتحدّث فوقها والبيانات بتفضل زي ما هي.
+4. افتح «حصّتي». أول شاشة هي شاشة التفعيل، وفيها رقم الجهاز.
+5. ابعت الرقم لصاحب البرنامج، وهيوصلك كود التفعيل، حطه واضغط «تفعيل».
 
 ## تفاصيل
 
@@ -33,6 +34,6 @@
 ## البصمة SHA-256
 
 ```
-7b4d14a9322e39770c29675dde9197f1224f413442be671877a28e4cf77f9be1  Hesseti-1.2.0.apk
+604766267013240a9680d27aa58b088f7a57a58cdf8667673330806f3d6a7968  Hesseti-1.2.2.apk
 f0e4c5d50cc53df4287f8857e72fbd41aa178b5f4fc804b072bebfa863194754  HessetiKeygen-1.0.0.apk
 ```
