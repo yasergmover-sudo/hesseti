@@ -173,6 +173,17 @@ class Bridge {
         }
     }
 
+    /** اسم الإصدار الفعلي من الحزمة، عشان الشاشات ما تعرضش رقم ثابت. */
+    @JavascriptInterface
+    public String appVersion() {
+        try {
+            android.content.pm.PackageInfo pi = act.getPackageManager().getPackageInfo(act.getPackageName(), 0);
+            return pi.versionName == null ? "" : pi.versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     @JavascriptInterface
     public String license() {
         return state().toString();
