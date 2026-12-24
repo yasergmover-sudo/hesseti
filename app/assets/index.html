@@ -1224,6 +1224,17 @@ button.li:active{background:var(--card-alt)}
 }
 .pad button:active{background:rgba(255,255,255,.34)}
 
+/* ========= الجدول الأسبوعي ========= */
+.sched-seg{overflow-x:auto;flex-wrap:nowrap}
+.sched-seg button{white-space:nowrap;flex:0 0 auto}
+.sched-row{padding:12px 14px}
+.sched-tm{display:flex;flex-direction:column;align-items:center;min-width:58px;border-inline-end:1px solid var(--line-soft);padding-inline-end:10px;margin-inline-end:2px}
+.sched-tm b{font-size:15px;font-variant-numeric:tabular-nums}
+.sched-tm small{font-size:11px;color:var(--mute)}
+.nowline{display:flex;align-items:center;gap:8px;margin:8px 2px;color:var(--bad)}
+.nowline:before,.nowline:after{content:'';flex:1;height:2px;background:currentColor;opacity:.5;border-radius:2px}
+.nowline span{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;white-space:nowrap}
+
 /* ========= مستندات الطباعة (الإيصال + كشف الحساب + تقرير الشهر) ========= */
 .doc{
   background:#FFFFFF;
@@ -1551,6 +1562,7 @@ var P={
   chat:'<path d="M4 5.5h16v10.5H9.2L4 20V5.5z"/>',
   print:'<path d="M7 9V3.5h10V9M7 17H4v-6.5h16V17h-3"/><rect x="7" y="14" width="10" height="6.5"/>',
   share:'<circle cx="17.5" cy="5.8" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.9 10.7l6.2-3.5M8.9 13.3l6.2 3.5"/>',
+  schedule:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   edit:'<path d="M4 20h4l11-11-4-4L4 16v4zM13.5 6.5l4 4"/>',
   back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -2455,9 +2467,10 @@ var ui={
   stmtSid:'',
   payPre:'',
   lastGroup:'',
+  day:null,
   locked:false
 };
-var TITLES={today:'النهارده',students:'الطلاب',money:'الفلوس',reports:'التقارير',groups:'المجموعات',settings:'الإعدادات'};
+var TITLES={today:'النهارده',schedule:'الجدول',students:'الطلاب',money:'الفلوس',reports:'التقارير',groups:'المجموعات',settings:'الإعدادات'};
 var ACT={},CHG={},INP={},POST={};
 var modals=[];
 
@@ -2516,7 +2529,7 @@ function applyTheme(){
   try{if(window.HessetiNative&&HessetiNative.setTheme)HessetiNative.setTheme(!!dark)}catch(e){}
 }
 function buildChrome(){
-  $('#nav').innerHTML=['today','students','money','reports'].map(function(k){
+  $('#nav').innerHTML=['today','schedule','students','money','reports'].map(function(k){
     return '<button data-act="go" data-to="'+k+'" aria-label="'+TITLES[k]+'">'+I(k)+'<span>'+TITLES[k]+'</span></button>';
   }).join('');
   $('#backBtn').innerHTML=I('back','sm');
@@ -2599,7 +2612,7 @@ function render(){
   if(ui.locked){$('#app').hidden=true;return}
   $('#app').hidden=false;
   var y=window.scrollY||0;
-  var map={today:vToday,students:vStudents,money:vMoney,reports:vReports,groups:vGroups,settings:vSettings};
+  var map={today:vToday,schedule:vSchedule,students:vStudents,money:vMoney,reports:vReports,groups:vGroups,settings:vSettings};
   $('#view').innerHTML='<div class="screen-in">'+map[ui.tab]()+'</div>';
   $$('#nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-to')===ui.tab)});
   $('#subttl').textContent=S.settings.teacher||'حصّتي';
@@ -3694,6 +3707,103 @@ ACT.shareStmt=function(){
 };
 
 /* ========= 5) شاشة المجموعات ========= */
+/* ========= الجدول الأسبوعي ========= */
+function schedDur(g){return +(g&&(g.type==='individual'?g.defaultMinutes:g.duration))||60}
+function hmMin(t){var a=String(t||'0:0').split(':');return (+a[0]||0)*60+(+a[1]||0)}
+function minHM(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
+function schedItems(day){
+  var out=[];
+  S.groups.forEach(function(g){
+    if(g.active===false)return;
+    S.group_schedule.filter(function(x){return x.groupId===g.id&&+x.day===+day}).forEach(function(sc){
+      out.push({g:g,time:sc.time,start:hmMin(sc.time),end:hmMin(sc.time)+schedDur(g)});
+    });
+  });
+  return out.sort(function(a,b){return a.start-b.start||String(a.g.name).localeCompare(String(b.g.name),'ar')});
+}
+/* التعارض على مستوى اليوم + الساعة + المدة (تقاطع فعلي، مش نص ساعة) */
+function schedConflicts(day,time,dur,exceptId){
+  var s=hmMin(time),e=s+(+dur||60),out=[];
+  schedItems(day).forEach(function(it){
+    if(exceptId&&it.g.id===exceptId)return;
+    if(s<it.end&&it.start<e)out.push(it);
+  });
+  return out;
+}
+/* أقرب وقت فاضي في نفس اليوم — بيدفع الميعاد بعد نهاية آخر حصة متداخلة */
+function schedFree(day,time,dur,exceptId){
+  var d=+dur||60,s=hmMin(time),guard=0;
+  while(guard++<40){
+    var hit=null;
+    schedItems(day).forEach(function(it){
+      if(exceptId&&it.g.id===exceptId)return;
+      if(s<it.end&&it.start<s+d&&(!hit||it.end>hit.end))hit=it;
+    });
+    if(!hit)break;
+    s=hit.end;
+  }
+  if(s+d>24*60)return '';
+  return minHM(s);
+}
+function vSchedule(){
+  var wd=new Date().getDay();
+  if(ui.day===null||ui.day===undefined)ui.day=wd;
+  var order=[6,0,1,2,3,4,5],isToday=(+ui.day===wd);
+  var h='<div class="seg mb12 sched-seg">'+order.map(function(d){
+    return '<button type="button" class="'+(+ui.day===d?'on':'')+'" data-act="schedDay" data-d="'+d+'">'+DAYS[d]+(d===wd?' •':'')+'</button>';
+  }).join('')+'</div>';
+  var items=schedItems(ui.day);
+  h+='<div class="row mb12"><div class="sp"><h3 style="font-size:16px;font-weight:800">'+(isToday?'النهارده — ':'')+DAYS[ui.day]+'</h3><div class="xs muted">'+(items.length?dg(items.length)+' حصة في اليوم ده':'مفيش حصص')+'</div></div><button class="btn sm" data-act="addGroup">'+I('plus','sm')+' مجموعة</button></div>';
+  if(!items.length)return h+emptyBox('schedule','مفيش حصص في '+DAYS[ui.day],'ضيف ميعاد لمجموعة من شاشة المجموعات، وهيظهر هنا في الجدول.','<button class="btn pri" data-act="go" data-to="groups">المجموعات</button>');
+  var nowMin=new Date().getHours()*60+new Date().getMinutes(),drawn=false;
+  h+='<div class="cards">';
+  items.forEach(function(it){
+    if(isToday&&!drawn&&it.start>nowMin){
+      h+='<div class="nowline"><span>'+I('clock','sm')+' دلوقتي '+fmtTime(minHM(nowMin))+'</span></div>';
+      drawn=true;
+    }
+    var n=enrollsOfGroup(it.g.id).length;
+    var sNow=isToday?daySessions(today()).filter(function(x){return x.groupId===it.g.id})[0]:null;
+    h+='<div class="card sched-row" data-act="schedOpen" data-id="'+it.g.id+'">'+
+      '<div class="row"><div class="sched-tm"><b>'+fmtTime(it.time)+'</b><small>'+dg(schedDur(it.g))+' د</small></div>'+
+      '<div class="sp"><b style="font-size:15px">'+esc(it.g.name)+'</b><div class="xs muted mt8">'+esc(placeLabel(it.g))+' · '+nStu(n)+'</div></div>'+
+      (sNow?'<button class="btn pri sm" data-act="schedAttend" data-id="'+it.g.id+'">'+I('check','sm')+' حضور</button>':'<span class="badge">'+fmtTime(addMin(it.time,schedDur(it.g)))+'</span>')+
+      '</div></div>';
+  });
+  if(isToday&&!drawn)h+='<div class="nowline"><span>'+I('clock','sm')+' دلوقتي '+fmtTime(minHM(nowMin))+'</span></div>';
+  return h+'</div>';
+}
+ACT.schedDay=function(el){ui.day=+el.getAttribute('data-d');render();window.scrollTo(0,0)};
+/* بيخلي يوم النهارده ظاهر في شريط الأيام (الشريط بيتزحلق أفقي على الشاشات الضيقة) */
+POST.schedule=function(){
+  var seg=document.querySelector('.sched-seg');if(!seg)return;
+  var on=seg.querySelector('button.on');if(!on)return;
+  seg.scrollLeft=on.offsetLeft-(seg.clientWidth-on.offsetWidth)/2;
+};
+ACT.schedOpen=function(el){var id=el.getAttribute('data-id');if(gById(id))openGroupDues(id)};
+ACT.schedAttend=function(el){
+  var gid=el.getAttribute('data-id');
+  var s=daySessions(today()).filter(function(x){return x.groupId===gid})[0];
+  if(!s){toast('مفيش حصة مجدولة للمجموعة دي النهارده','warn');return}
+  ACT.att({getAttribute:function(n){return n==='data-sid'?s.id:(n==='data-date'?s.date:null)}});
+};
+function openConflict(clash,time,dur){
+  var free=schedFree(clash.day,time,dur,gfEdit||'');
+  openModal('فيه تعارض في المواعيد',function(){
+    var h='<div class="alert warn">'+I('clock','sm al-ic')+'<div class="sp"><b>'+DAYS[clash.day]+' الساعة '+fmtTime(time)+' متعارض مع:</b><ul style="margin:6px 0 0;padding-inline-start:18px">'+
+      clash.items.map(function(it){return '<li>'+esc(it.g.name)+' — '+fmtTime(it.time)+' لمدة '+dg(schedDur(it.g))+' دقيقة</li>'}).join('')+'</ul></div></div>';
+    h+='<p class="small muted mb12">مش هينفع أحفظ والميعاد متعارض. أقرب وقت فاضي في '+DAYS[clash.day]+': <b>'+(free?fmtTime(free):'مفيش في اليوم ده')+'</b></p>';
+    h+='<div class="grid2">'+(free?'<button class="btn pri" data-act="useFree" data-t="'+free+'">'+I('check','sm')+' خليه '+fmtTime(free)+'</button>':'')+
+      '<button class="btn" data-act="closeModal">رجوع أعدّل</button></div>';
+    return h;
+  });
+}
+ACT.useFree=function(el){
+  var t=el.getAttribute('data-t'),inp=$('#gf_time');
+  if(inp)inp.value=t;
+  closeModal();
+  ACT.saveGroup();
+};
 function vGroups(){
   var h='<div class="row wrapx mb12"><div class="sp small muted">كل مجموعة ليها أيام ومواعيد ثابتة وسعر</div><button class="btn pri sm" data-act="addGroup">'+I('plus','sm')+' مجموعة جديدة</button></div>';
   if(!S.groups.length)return h+emptyBox('groups','لسه مفيش مجموعات','ابدأ بمجموعة (أيام + ميعاد + سعر) أو حصة فردية.','<button class="btn pri" data-act="addGroup">إضافة مجموعة</button>');
@@ -3831,6 +3941,14 @@ ACT.saveGroup=function(){
   if(!indiv&&!(price>0)){toast('اكتب السعر','bad');return}
   var dm=+$('#gf_dm').value||60;
   var tm=v$('gf_time')||'16:00';
+  /* 1.3.42: منع تعارض المواعيد — يوم + ساعة + مدة، واقتراح أقرب وقت فاضي */
+  var durChk=indiv?dm:(+v$('gf_dur')||90);
+  var clash=null;
+  days.forEach(function(d){
+    var c=schedConflicts(d,tm,durChk,gfEdit||'');
+    if(c.length&&!clash)clash={day:d,items:c};
+  });
+  if(clash){openConflict(clash,tm,durChk);return}
   var applyNow=$('#gf_applyNow')?$('#gf_applyNow').checked:false;
   var data={
     type:type,name:name,duration:indiv?dm:(+v$('gf_dur')||90),
