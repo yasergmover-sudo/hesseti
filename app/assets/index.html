@@ -1564,6 +1564,7 @@ var P={
   print:'<path d="M7 9V3.5h10V9M7 17H4v-6.5h16V17h-3"/><rect x="7" y="14" width="10" height="6.5"/>',
   share:'<circle cx="17.5" cy="5.8" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.9 10.7l6.2-3.5M8.9 13.3l6.2 3.5"/>',
   schedule:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  archive:'<path d="M3.5 7.5h17M5.5 7.5V20h13V7.5M9 7.5V4h6v3.5M9.5 12h5"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   edit:'<path d="M4 20h4l11-11-4-4L4 16v4zM13.5 6.5l4 4"/>',
   back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -3002,9 +3003,11 @@ ACT.saveExtra=function(){
 
 /* ========= 2) شاشة الطلاب ========= */
 function stFiltered(){
-  var f=ui.sf,q=norm(f.q),qd=latinDigits(f.q);
+  var f=ui.sf,q=norm(f.q),qd=latinDigits(f.q),arch=(f.flt==='arch');
   return S.students.filter(function(st){
-    if(st.active===false)return false;
+    /* 1.3.42: الأرشيف قايمة مستقلة — تاريخ الطالب المؤرشف محفوظ ومش بيظهر في القوايم العادية */
+    if(arch!==(st.active===false))return false;
+    if(arch)return !q||norm(st.name).indexOf(q)>=0;
     if(f.gid&&!enrollFor(st.id,f.gid))return false;
     if(q){
       var gd=guardOf(st.id);
@@ -3021,6 +3024,13 @@ function stListHTML(){
   var l=stFiltered();
   if(!S.students.length)return emptyBox('students','لسه مفيش طلاب','ضيف أول طالب في أقل من 10 ثواني.','<button class="btn pri" data-act="addStudent">'+I('plus','sm')+' إضافة طالب</button>');
   if(!l.length)return emptyBox('search','مفيش نتيجة','جرّب تغيّر البحث أو الفلتر.','<button class="btn" data-act="resetFilter">مسح الفلاتر</button>');
+  if(ui.sf.flt==='arch'){
+    return '<p class="xs muted mb8">'+nStu(l.length)+' مؤرشف. تاريخهم وحضورهم ودفعاتهم محفوظين — الاسترجاع بيرجّعهم للقوايم زي ما كانوا.</p>'+
+      l.map(function(st){
+        return '<div class="li"><div class="mid"><b>'+esc(st.name)+'</b><small>'+(st.archivedAt?'اتأرشف في '+fmtDate(st.archivedAt):'مؤرشف')+'</small></div>'+
+          '<button class="btn sm" data-act="restoreStudent" data-id="'+st.id+'">استرجاع</button></div>';
+      }).join('');
+  }
   return l.map(function(st){
     var L=ledger(st.id),ts=todayStatus(st.id),gd=guardOf(st.id);
     var gNames=enrollsOfStudent(st.id).map(function(e){return gName(e.groupId)}).join(' · ');
@@ -3033,6 +3043,8 @@ function stListHTML(){
 function vStudents(){
   var f=ui.sf;
   var fl=[['all','الكل'],['p','حاضر النهارده'],['a','غايب النهارده'],['due','عليهم فلوس']];
+  var nArch=S.students.filter(function(x){return x.active===false}).length;
+  if(nArch)fl.push(['arch','المؤرشفون ('+dg(nArch)+')']);
   var activeGs=S.groups.filter(function(g){return g.active!==false});
   return '<div class="search mb12">'+I('search','sm')+'<input id="sq" type="search" placeholder="ابحث بالاسم أو رقم الموبايل" aria-label="ابحث بالاسم أو رقم الموبايل" value="'+esc(f.q)+'" data-inp="sq" autocomplete="off"></div>'+
     '<div class="chips mb8">'+fl.map(function(x){return '<button class="chip '+(f.flt===x[0]?'on':'')+'" data-act="sflt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
@@ -3323,10 +3335,43 @@ function profileBody(id){
       return '<div class="card-alt mb8"><div class="row"><div class="sp"><b>'+esc(r.c.desc)+'</b><div class="xs muted">'+fmtDate(r.c.date)+'</div></div><div style="text-align:end"><div class="amt">'+money(r.c.amount)+'</div>'+(r.rem>0?'<div class="xs amt bad">متبقي '+money(r.rem)+'</div>':'<span class="badge ok">مسدّد</span>')+'</div></div><div class="bar mt8 '+(r.rem>0&&pct===0?'bad':'')+'"><i style="width:'+pct+'%"></i></div></div>';
     }).join(''):emptyBox('receipt','مفيش مستحقات','المستحقات بتتسجّل تلقائيًا مع الحضور أو الاشتراك الشهري.');
   }
-  h+='<div class="mt12"><button class="btn bad block" data-act="delStudent" data-id="'+id+'">'+I('trash','sm')+' احذف '+stWord(st)+' من البرنامج</button></div>';
+  h+='<div class="mt12"><button class="btn block" data-act="archiveStudent" data-id="'+id+'">'+I('archive','sm')+' أرشف '+stWord(st)+'</button></div><p class="xs muted mt8">الأرشفة بتشيله من القوايم والجدول بس. حضوره ودفعاته وكشوفه بتفضل محفوظة، وتقدر ترجّعه من «المؤرشفون» في شاشة الطلاب.</p>';
   return h;
 }
 ACT.ptab=function(el){ui.pt=el.getAttribute('data-v');rerenderModal()};
+ACT.archiveStudent=function(el){
+  var id=el.getAttribute('data-id'),st=stById(id);if(!st)return;
+  confirmBox('هتأرشف <b>'+esc(st.name)+'</b>؟',function(){
+    st.active=false;st.archivedAt=today();
+    S.enrollments.forEach(function(e){
+      if(e.studentId===id&&e.active!==false){e.active=false;if(!e.endDate)e.endDate=today()}
+    });
+    rebuildAllocations();save();
+    while(modals.length)modals.pop().el.remove();
+    render();toast('اتأرشف — تاريخه ومستحقاته زي ما هي','ok');
+  },'أرشف',false,'بيتشال من القوايم والجدول بس. حضوره ودفعاته وكشوفه بتفضل محفوظة، وتقدر ترجّعه من «المؤرشفون».');
+};
+ACT.restoreStudent=function(el){
+  var id=el.getAttribute('data-id'),st=stById(id);if(!st)return;
+  st.active=true;delete st.archivedAt;save();
+  if(ui.sf.flt==='arch'&&!S.students.some(function(x){return x.active===false}))ui.sf.flt='all';
+  render();toast('رجع للقايمة','ok');
+};
+ACT.archiveGroup=function(el){
+  var id=el.getAttribute('data-id'),g=gById(id);if(!g)return;
+  var n=enrollsOfGroup(id).length;
+  confirmBox('هتأرشف مجموعة <b>'+esc(g.name)+'</b>'+(n?' و'+nStu(n)+' فيها':'')+'؟',function(){
+    g.active=false;g.archivedAt=today();
+    S.enrollments.forEach(function(e){if(e.groupId===id&&e.active!==false){e.active=false;if(!e.endDate)e.endDate=today()}});
+    rebuildAllocations();save();
+    while(modals.length)modals.pop().el.remove();
+    render();toast('اتأرشفت المجموعة','ok');
+  },'أرشف',false,'بتتشال من الجدول والقوايم بس. حصصها وحضورها ومستحقاتها بتفضل محفوظة، وتقدر ترجّعها من «المؤرشفة».');
+};
+ACT.restoreGroup=function(el){
+  var id=el.getAttribute('data-id'),g=gById(id);if(!g)return;
+  g.active=true;delete g.archivedAt;save();render();toast('رجعت المجموعة','ok');
+};
 ACT.delStudent=function(el){
   var id=el.getAttribute('data-id'),st=stById(id);if(!st)return;
   var ng=enrollsOfStudent(id).length,np=S.payments.filter(function(p){return p.studentId===id}).length,
@@ -3808,7 +3853,10 @@ ACT.useFree=function(el){
 function vGroups(){
   var h='<div class="row wrapx mb12"><div class="sp small muted">كل مجموعة ليها أيام ومواعيد ثابتة وسعر</div><button class="btn pri sm" data-act="addGroup">'+I('plus','sm')+' مجموعة جديدة</button></div>';
   if(!S.groups.length)return h+emptyBox('groups','لسه مفيش مجموعات','ابدأ بمجموعة (أيام + ميعاد + سعر) أو حصة فردية.','<button class="btn pri" data-act="addGroup">إضافة مجموعة</button>');
-  return h+'<div class="cards">'+S.groups.map(function(g){
+  var live=S.groups.filter(function(g){return g.active!==false});
+  var archG=S.groups.filter(function(g){return g.active===false});
+  if(!live.length&&!archG.length)return h+emptyBox('groups','مفيش مجموعات','ضيف أول مجموعة.','<button class="btn pri" data-act="addGroup">إضافة مجموعة</button>');
+  var out=h+'<div class="cards">'+live.map(function(g){
     var indiv=(g.type==='individual'),n=enrollsOfGroup(g.id).length,pol=policyOf(g),sch=gDays(g.id);
     var DU=groupDues(g.id),FL=groupFlags(g.id);
     return '<div class="card"><div class="row mb8"><h3 class="sp" style="font-size:16px;font-weight:800">'+esc(g.name)+'</h3><span class="badge '+(indiv?'acc':'pri')+'">'+(indiv?'فردي':'مجموعة')+'</span></div>'+
@@ -3827,8 +3875,17 @@ function vGroups(){
         (FL.beh?'<span class="badge warn">سلوك يحتاج متابعة</span>':'')+
         (FL.weak?'<span class="badge warn">حضور ضعيف '+dg(FL.rate)+'٪</span>':'')+
       '</div>':'')+
-      '<div class="row wrapx mt12"><button class="btn sm sp" data-act="editGroup" data-id="'+g.id+'">'+I('edit','sm')+' تعديل</button>'+(indiv?'':'<button class="btn sm sp" data-act="addStudent" data-gid="'+g.id+'">'+I('plus','sm')+' طالب</button><button class="btn sm sp" data-act="bulk" data-gid="'+g.id+'">تحديد</button><button class="btn sm sp" data-act="cancelNext" data-id="'+g.id+'">إلغاء حصة</button><button class="btn sm sp" data-act="gdues" data-id="'+g.id+'">مستحقات الشهر</button>')+'<button class="btn sm bad" data-act="delGroup" data-id="'+g.id+'" aria-label="حذف المجموعة">'+I('trash','sm')+'</button></div></div>';
+      '<div class="row wrapx mt12"><button class="btn sm sp" data-act="editGroup" data-id="'+g.id+'">'+I('edit','sm')+' تعديل</button>'+(indiv?'':'<button class="btn sm sp" data-act="addStudent" data-gid="'+g.id+'">'+I('plus','sm')+' طالب</button><button class="btn sm sp" data-act="bulk" data-gid="'+g.id+'">تحديد</button><button class="btn sm sp" data-act="cancelNext" data-id="'+g.id+'">إلغاء حصة</button><button class="btn sm sp" data-act="gdues" data-id="'+g.id+'">مستحقات الشهر</button>')+'<button class="btn sm" data-act="archiveGroup" data-id="'+g.id+'" aria-label="أرشفة المجموعة">'+I('archive','sm')+'</button></div></div>';
   }).join('')+'</div>';
+  if(archG.length){
+    out+='<div class="sec"><h2><span class="sec-bar"></span>المؤرشفة ('+dg(archG.length)+')</h2></div><div class="cards">'+
+      archG.map(function(g){
+        var n=S.enrollments.filter(function(e){return e.groupId===g.id}).length;
+        return '<div class="card"><div class="row"><div class="sp"><b>'+esc(g.name)+'</b><div class="xs muted mt8">'+(g.archivedAt?'اتأرشفت في '+fmtDate(g.archivedAt):'مؤرشفة')+' · '+nStu(n)+'</div></div>'+
+          '<button class="btn sm" data-act="restoreGroup" data-id="'+g.id+'">استرجاع</button></div></div>';
+      }).join('')+'</div>';
+  }
+  return out;
 }
 var gdm='';
 function openGroupDues(gid){
