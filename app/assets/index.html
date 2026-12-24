@@ -1602,16 +1602,16 @@ function emptyBox(ic,t,p,btn){
 }
 
 /* ========= طباعة داخل التطبيق ========= */
+function printClean(){document.documentElement.classList.remove('printing')}
+window.addEventListener('afterprint',printClean);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(printClean,400)});
+var printTimer=0;
 window.print=function(){
   try{
     document.documentElement.classList.add('printing');
-    var done=false;
-    var clean=function(){if(done)return;done=true;document.documentElement.classList.remove('printing')};
-    if(window.HessetiNative&&HessetiNative.printPage){HessetiNative.printPage()}else{clean()}
-    /* the print dialog closing is the real end of printing */
-    window.addEventListener('afterprint',clean);
-    setTimeout(clean,5000);
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(clean,400)});
+    clearTimeout(printTimer);
+    if(window.HessetiNative&&HessetiNative.printPage){HessetiNative.printPage()}else{printClean()}
+    printTimer=setTimeout(printClean,5000);
   }catch(e){}
 };
 
@@ -1688,6 +1688,7 @@ function migrate(o){
   }
   e.settings=ext(defSettings(),o.settings||{});
   e.license=ext(e.license,o.license||{});
+  e.tour=ext(e.tour,o.tour||{});
   e.counters=ext({receipt:1000},o.counters||{});
   e.demo=!!o.demo;
   e.lastBackup=o.lastBackup||'';
@@ -1899,8 +1900,10 @@ function daySessions(date){
       }
     });
   });
+  var seen={};
+  out.forEach(function(x){seen[x.id]=1});
   S.sessions.forEach(function(x){
-    if(x.date===date&&x.extra&&gById(x.groupId))out.push(x);
+    if(x.date===date&&!seen[x.id]&&gById(x.groupId)){seen[x.id]=1;out.push(x)}
   });
   return out.sort(function(a,b){return String(a.time).localeCompare(String(b.time))});
 }
@@ -2019,22 +2022,27 @@ function settleInfo(sid,gid,m,withCredit){
   var value;
   if(g&&g.type!=='individual'&&g.priceMode==='month'){
     var sched=monthSchedCount(gid,m);
+    var full=priceForEnrollment(en,g);
     if(sched>0){
-      /* 1.3.25: الحصص الإضافية بتتحسب بسعرها فوق سقف الشهر — كانت بتترجّع فلوسها في الشيل */
-      var full=priceForEnrollment(en,g),attS=0;
+      var attS=0,extraVal=0;
       S.attendance.forEach(function(r){
         if(r.studentId!==sid)return;
         var se=getSessionById(r.sessionId);
-        if(!se||se.groupId!==gid||se.status==='cancelled'||se.extra)return;
+        if(!se||se.groupId!==gid||se.status==='cancelled')return;
         if(String(se.date||'').slice(0,7)!==m)return;
-        if(r.status==='p'||(r.status==='a'&&absenceCharged(g,r)))attS++;
+        if(!(r.status==='p'||(r.status==='a'&&absenceCharged(g,r))))return;
+        if(!se.extra){attS++;return}
+        var cid='c_'+se.id+'_'+sid;
+        var ch=S.charges.filter(function(c){return c.id===cid})[0];
+        extraVal=r2(extraVal+(ch?ch.amount:extraSessionPrice(g,se,en)));
       });
-      var schedVal=Math.min(full,r2(attS*price));
-      var extras=Math.max(0,att-attS);
-      value=r2(schedVal+extras*price);
-      if(g.round5)value=Math.round(value/5)*5;
+      var schedVal=full*Math.min(1,attS/sched);
+      if(g.round5&&attS<sched)schedVal=Math.min(full,Math.round(schedVal/5)*5);
+      value=r2(schedVal+extraVal);
+      price=r2(full/sched);
+    }else{
+      value=r2(full);
     }
-    else{value=r2(priceForEnrollment(en,g));}
   }else{
     value=r2(att*price);
   }
@@ -2044,9 +2052,20 @@ function settleInfo(sid,gid,m,withCredit){
 }
 /* يسجّل الاسترداد ويحوّل مستحق الشهر لقيمة اللي حضره بس */
 function applySettlement(sid,gid,withCredit){
+  rebuildAllocations();
   var n=settleInfo(sid,gid,null,withCredit),m=n.m;
   if(!n.g)return n;
-  S.refunds=(S.refunds||[]).filter(function(r){return !(r.studentId===sid&&r.groupId===gid&&r.month===m)});
+  S.refunds=S.refunds||[];
+  var st=stById(sid);
+  if(st){
+    st.settledSessions=st.settledSessions||{};
+    S.attendance.forEach(function(r){
+      if(r.studentId!==sid)return;
+      var se=getSessionById(r.sessionId);
+      if(!se||se.groupId!==gid||String(se.date||'').slice(0,7)!==m)return;
+      st.settledSessions[se.id]=1;
+    });
+  }
   var monthly=null;
   /* استحقاق الحصص اللي ما اتدفعش بيتشال، والمستحق الشهري بيتحول لقيمة اللي حضره */
   S.charges=S.charges.filter(function(c){
@@ -2098,6 +2117,7 @@ function syncCharge(s,st){
   var idx=-1;
   for(var i=0;i<S.charges.length;i++){if(S.charges[i].id===cid){idx=i;break}}
   var old=idx>=0?S.charges[idx]:null;
+  if(!old&&st.settledSessions&&st.settledSessions[s.id])return;
   var rec=attRec(s.id,st.id);
   var indiv=(g.type==='individual');
   var en=enrollFor(st.id,g.id);
@@ -2124,7 +2144,7 @@ function syncCharge(s,st){
     date:s.date,month:s.date.slice(0,7),kind:'session',
     unit:unit,minutes:mins,r5:r5,amount:amt,
     status:old?old.status:'unpaid',
-    desc:indiv?('حصة فردية ('+nMin(mins)+')'):(s.extra?('حصة إضافية – '+g.name):('حصة '+g.name))
+    desc:indiv?('حصة فردية ('+dg(mins)+' دقيقة)'):(s.extra?('حصة إضافية – '+g.name):('حصة '+g.name))
   };
   if(monthly&&s.extra&&!(amt>0)){ if(idx>=0)S.charges.splice(idx,1); return; }
   if(old)ext(old,ch);else S.charges.push(ch);
@@ -2309,9 +2329,13 @@ function projected(m){
   if(m>cm){
     S.enrollments.forEach(function(en){
       if(en.active===false)return;
+      if(en.endDate&&String(en.endDate).slice(0,7)<=m)return;
+      if(String(en.startDate||'').slice(0,7)>m)return;
       var g=gById(en.groupId),st=stById(en.studentId);
       if(st&&st.active!==false&&g&&g.active!==false&&g.type==='group'&&g.priceMode==='month'){
-        tot+=priceForEnrollment(en,g);
+        var cid='m_'+st.id+'_'+g.id+'_'+m;
+        if(S.charges.some(function(c){return c.id===cid}))return;
+        tot+=monthDueAmount(en,g,m);
       }
     });
   }
