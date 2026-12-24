@@ -1352,6 +1352,11 @@ details.g-rep summary::-webkit-details-marker{display:none}
   pointer-events:none;background:transparent;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));animation:tourIn .18s ease-out}
 /* الكارت نفسه بس هو اللي بيمسك اللمس؛ الباقي بيفضل شغال تحته */
 .tour-card{pointer-events:auto;margin-bottom:calc(var(--nav-h) + 8px)}
+.tour.top{align-items:flex-start}
+.tour.top .tour-card{margin-top:0;margin-bottom:0}
+.tour-hi{outline:3px solid var(--pri);outline-offset:3px;border-radius:12px;box-shadow:0 0 0 7px rgba(11,99,86,.10)}
+.tour-off{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font-size:12px;
+  text-decoration:underline;padding:6px;font-family:inherit;cursor:pointer}
 /* والمحتوى بياخد مساحة بقدر الكارت، فأي زرار تحت مايتغطاش */
 body.tour-on main{padding-bottom:calc(var(--nav-h) + 88px + var(--tour-h,0px) + 16px)}
 @keyframes tourIn{from{opacity:0}to{opacity:1}}
@@ -1622,8 +1627,8 @@ function testStore(){
 function rd(k){var N=nativeStore();if(N){try{var nv=N.storeGet(k);if(nv!==null&&nv!==undefined&&nv!=='')return nv}catch(e){}}try{if(storeOK)return localStorage.getItem(k)}catch(e){}return mem[k]||null}
 function wr(k,v){
   var ok=false,N=nativeStore();
-  if(N){try{N.storeSet(k,String(v));ok=true}catch(e){}}
-  try{if(storeOK)localStorage.setItem(k,v)}catch(e){}
+  if(N){try{ok=(N.storeSet(k,String(v))===true)}catch(e){}}
+  try{if(storeOK){localStorage.setItem(k,v);if(!N)ok=true}}catch(e){}
   if(!ok){mem[k]=v;try{toast('مش عارف أحفظ البيانات على الجهاز','bad')}catch(e){}}
   return ok;
 }
@@ -1724,15 +1729,23 @@ function pinWaitLeft(){
 function load(){
   var raw=rd(KEY),fresh=false,bad=false;
   if(raw){
-    try{S=migrate(JSON.parse(raw));}catch(e){bad=true;}
+    try{
+      var o=JSON.parse(raw);
+      if(!o||typeof o!=='object'||!Array.isArray(o.students))throw new Error('bad data');
+      S=migrate(o);
+    }catch(e){bad=true;}
   }else{fresh=true;}
   if(bad){
+    var kept=wr(KEY+'_corrupt_'+Date.now(),raw);
     var rec=recoverFromBackups();
     if(rec){
       S=rec;
-      try{wr(KEY+'_corrupt',raw)}catch(e){}
-      toast('الملف الأساسي كان تالف - رجّعت آخر نسخة احتياطية','warn');
-    }else{fresh=true;}
+      try{toast('الملف الأساسي كان تالف - رجّعت آخر نسخة احتياطية','warn')}catch(e){}
+    }else{
+      try{toast('ملف البيانات تالف ومفيش نسخة احتياطية','bad')}catch(e){}
+      if(!kept){S=emptyState();return;}
+      fresh=true;
+    }
   }
   if(fresh){
     if(window.HESSETI_DEMO===true){seedDemo(false);}
@@ -1915,17 +1928,25 @@ function rosterOf(s){
 function rebuildAllocations(){
   var allocs=[];
   var bySt={};
-  S.charges.forEach(function(c){(bySt[c.studentId]||(bySt[c.studentId]={ch:[],py:[]})).ch.push(c)});
-  S.payments.forEach(function(p){(bySt[p.studentId]||(bySt[p.studentId]={ch:[],py:[]})).py.push(p)});
+  function bucketOf(id){return bySt[id]||(bySt[id]={ch:[],py:[],rf:0})}
+  S.charges.forEach(function(c){bucketOf(c.studentId).ch.push(c)});
+  S.payments.forEach(function(p){bucketOf(p.studentId).py.push(p)});
+  (S.refunds||[]).forEach(function(x){var b=bucketOf(x.studentId);b.rf=r2(b.rf+(+x.amount||0))});
   S.students.forEach(function(st){
-    var bucket=bySt[st.id]||{ch:[],py:[]};
+    var bucket=bySt[st.id]||{ch:[],py:[],rf:0};
     var chs=bucket.ch.sort(function(a,b){return a.date.localeCompare(b.date)||a.id.localeCompare(b.id)});
     var pays=bucket.py.sort(function(a,b){return a.date.localeCompare(b.date)||a.receipt-b.receipt});
+    var net={},back=bucket.rf;
+    for(var j=pays.length-1;j>=0;j--){
+      var amount=+pays[j].amount||0,cut=Math.min(back,amount);
+      net[pays[j].id]=r2(amount-cut);
+      back=r2(back-cut);
+    }
     var rem={};
     chs.forEach(function(c){rem[c.id]=c.amount});
     var idx=0;
     pays.forEach(function(p){
-      var avail=p.amount;
+      var avail=net[p.id];
       while(avail>0.001&&idx<chs.length){
         var c=chs[idx];
         var need=rem[c.id];
@@ -2219,7 +2240,6 @@ function groupDues(gid,month){
     var chs=S.charges.filter(function(c){return c.studentId===st.id&&c.groupId===gid&&c.month===m});
     var tot=0,pd=0;
     chs.forEach(function(c){tot=r2(tot+c.amount);pd=r2(pd+paidForCharge(c.id))});
-    pd=r2(pd-sum((S.refunds||[]).filter(function(r){return r.studentId===st.id&&r.groupId===gid&&r.month===m}),'amount'));
     if(!chs.length&&g&&g.type==='group'&&g.priceMode==='month'&&String(en.startDate||'0000').slice(0,7)<=m)tot=monthDueAmount(en,g,m);
     var due=Math.max(0,r2(tot-pd));
     out.rows.push({st:st,total:tot,paid:pd,due:due,settled:tot>0&&due<=0.001});
@@ -2491,6 +2511,7 @@ function openModal(title,renderFn,opt){
   var m={el:el,render:renderFn,static:!!opt.static,filled:false,after:opt.after};
   modals.push(m);$('#modalRoot').appendChild(el);fillModal(m);
   el.addEventListener('mousedown',function(e){if(e.target===el&&!opt.static)closeModal()});
+  setTimeout(maybeTour,90);
   return m;
 }
 function fillModal(m){
@@ -2505,6 +2526,7 @@ function closeModal(){
   var m=modals.pop();if(!m)return;
   m.el.remove();render();
   var u=modals[modals.length-1];if(u)fillModal(u);
+  setTimeout(maybeTour,90);
 }
 function refreshAll(){render();modals.forEach(fillModal)}
 function confirmBox(msg,yes,label,danger,note){
@@ -2548,62 +2570,222 @@ function syncNavH(){
 window.addEventListener('resize',syncNavH);
 window.addEventListener('orientationchange',function(){setTimeout(syncNavH,150)});
 /* ---------- 1.3.40: شرح أول مرة ---------- */
-var TOUR=[
-  {tab:'today',t:'النهارده',d:'ده ملخص يومك: حصص النهارده، والطلاب اللي عليهم فلوس، وأسرع طريق لتسجيل حصة.'},
-  {tab:'students',t:'الطلاب',d:'كل طالب ببياناته ومجموعته. من هنا تضيف طالب، تفتح كشفه، أو تسجّل له حصة.'},
-  {tab:'groups',t:'المجموعات',d:'المجموعة بتجمع طلاب على نفس الموعد والسعر. منها بتحدد الحضور والغياب.'},
-  {tab:'money',t:'الفلوس',d:'التحصيل والمستحقات والمصروفات. كل جنيه داخل أو خارج بيتسجل هنا بإيصال.'},
-  {tab:'reports',t:'التقارير',d:'تقرير الشهر: المحصّل والمتوقع والمتأخر، وحضور كل مجموعة. تطبعه أو تبعته واتساب.'},
-  {tab:'settings',t:'الإعدادات',d:'بياناتك، قفل التطبيق، النسخ الاحتياطي، وسياسة الغياب. من هنا كمان تعيد الشرح ده.'}
+/* ========= 1.3.42: الشرح — جولات صغيرة كل واحدة في وقتها (خطة Arena) =========
+   القواعد: جولة واحدة بس في المرة، أقصاها ٦ خطوات، «تخطي» بيقفل الجولة الحالية،
+   و«مش عايز شرح خالص» بيوقف كل الجولات بعد تأكيد. الخطوات نوعين:
+   v = عرض (اقرا ودوس التالي) · a = فعل (الشرح مستني المستخدم يدوس/يكتب بنفسه).
+   الشرح عمره ما بينفّذ حذف أو دفع أو استرداد. */
+var TOURS=[
+  {id:'a',n:'أول فتح',pri:1,when:function(){return true},steps:[
+    {k:'v',tab:'today',text:'أهلاً بيك في حصّتي. مجموعاتك وحضورك وفلوسك في مكان واحد.'},
+    {k:'v',tab:'today',text:'التطبيق شغال من غير إنترنت، وبياناتك محفوظة على موبايلك.'}
+  ]},
+  {id:'b',n:'أول مجموعة',pri:5,when:function(){return !S.groups.length},steps:[
+    {k:'v',tab:'today',sel:'#nav',text:'من هنا بتتنقل بين أقسام التطبيق.'},
+    {k:'a',tab:'groups',sel:'[data-act="addGroup"]',text:'نبدأ بأول مجموعة. دوس هنا.'},
+    {k:'a',tab:'groups',sel:'#gf_name',text:'اكتب اسم المجموعة: المادة والصف.'},
+    {k:'a',tab:'groups',sel:'#gf_days',text:'حدد الأيام اللي المجموعة بتقعد فيها.'},
+    {k:'a',tab:'groups',sel:'#gf_time',text:'حدد ميعاد البداية ومدة الحصة.'}
+  ]},
+  {id:'c',n:'إعدادات المجموعة',pri:1,when:function(){return !!document.getElementById('gf_r5')},steps:[
+    {k:'v',sel:'#gf_r5',text:'لو السعر طلع فيه كسور أو فكة، ممكن نقرّبه لأقرب ٥ جنيه.'},
+    {k:'v',sel:'#gf_pol',text:'لو طالب غاب: الحصة تتحسب، ولا ببلاش، ولا تتحسب إلا لو بلّغ قبلها؟'},
+    {k:'v',sel:'#gf_pd',text:'حدد يوم تحصيل المجموعة دي كل شهر.'},
+    {k:'a',sel:'[data-act="saveGroup"]',text:'احفظ المجموعة. تقدر تعدّل بياناتها بعدين.'}
+  ]},
+  {id:'d',n:'كارت المجموعة',pri:6,when:function(){return S.groups.length>0&&ui.tab==='groups'},steps:[
+    {k:'v',sel:'#view .card',text:'دي مجموعتك. الكارت بيوريك الميعاد والسعر والمستحق.'},
+    {k:'v',sel:'#view .card .kv',text:'ومن هنا تفتح المجموعة وتشوف طلابها.'}
+  ]},
+  {id:'e',n:'إضافة الطلاب',pri:1,when:function(){return !!document.getElementById('sf_name')},steps:[
+    {k:'a',sel:'#sf_name',text:'اكتب اسم الطالب.'},
+    {k:'a',sel:'#sf_pname',text:'سجّل اسم ولي الأمر.'},
+    {k:'a',sel:'#sf_phone',text:'وسجّل رقمه علشان يبقى قدامك وقت ما تحتاجه.'},
+    {k:'a',sel:'#sf_price',text:'لو الطالب ليه سعر خاص أو خصم، اكتبه هنا. لو لأ سيبها فاضية.'},
+    {k:'a',sel:'[data-act="saveStudent"]',text:'احفظ الطالب، وضيف الباقيين بنفس الطريقة.'}
+  ]}
 ];
-var tourIx=0,tourEl=null;
-function tourOn(){return !(S.tour&&S.tour.done)}
-function paintTour(){
+function tourData(){
+  var d=null;
+  try{d=JSON.parse(rd('hs.tours')||'null')}catch(e){d=null}
+  if(!d||typeof d!=='object')d={};
+  if(typeof d.off!=='boolean')d.off=false;
+  if(!d.map||typeof d.map!=='object')d.map={};
+  return d;
+}
+function tourSave(d){try{wr('hs.tours',JSON.stringify(d))}catch(e){}}
+function tourRec(d,id){
+  if(!d.map[id])d.map[id]={st:'todo',i:0};
+  return d.map[id];
+}
+var tourCur=null;   /* {id,i} */
+var tourEl=null;
+function tourDef(id){return TOURS.filter(function(t){return t.id===id})[0]||null}
+function tourPick(){
+  var d=tourData();
+  if(d.off)return null;
+  var list=TOURS.filter(function(t){
+    var r=tourRec(d,t.id);
+    if(r.st!=='todo'&&r.st!=='doing')return false;
+    try{return !t.when||!!t.when()}catch(e){return false}
+  });
+  if(!list.length)return null;
+  var d2=tourData();
+  list.sort(function(a,b){
+    var ra=tourRec(d2,a.id),rb=tourRec(d2,b.id);
+    var da=(ra.st==='doing')?0:1, db=(rb.st==='doing')?0:1;
+    if(da!==db)return da-db;                 /* الجولة الموقوفة في النص بتكمّل الأول */
+    return (a.pri||9)-(b.pri||9);
+  });
+  return list[0];
+}
+function tourTarget(step){
+  if(!step.sel)return null;
+  try{return document.querySelector(step.sel)}catch(e){return null}
+}
+function tourPaint(){
+  var def=tourCur?tourDef(tourCur.id):null;
+  if(!def){clearTour();return}
+  var step=def.steps[tourCur.i];
+  if(!step){clearTour();return}
+  /* الخطوة على شاشة تانية: نوديه عليها الأول (من غير ما نعلّمها اتشافت) */
+  if(step.tab&&ui.tab!==step.tab&&!window.__tourNav){
+    window.__tourNav=true;
+    try{ui.tab=step.tab;render();window.scrollTo(0,0)}catch(e){}
+    window.__tourNav=false;
+    if(!tourEl)tourPaint();
+    return;
+  }
+  var tgt=tourTarget(step);
+  if(step.sel&&!tgt){ if(tourEl)clearTour(); return }   /* العنصر لسه مش ظاهر — نأجّل */
   if(tourEl&&tourEl.parentNode)tourEl.parentNode.removeChild(tourEl);
-  var t=TOUR[tourIx]||TOUR[0];
-  var el=document.createElement('div');el.className='tour';
-  var dots='';for(var i=0;i<TOUR.length;i++)dots+='<i class="'+(i===tourIx?'on':'')+'"></i>';
+  var inModal=!!(tgt&&tgt.closest&&tgt.closest('.ov'));
+  var el=document.createElement('div');
+  el.className='tour'+(inModal?' top':'');
+  var dots='';
+  for(var i=0;i<def.steps.length;i++)dots+='<i class="'+(i===tourCur.i?'on':'')+'"></i>';
   el.innerHTML='<div class="tour-card" role="dialog" aria-modal="true" aria-label="شرح التطبيق">'+
-    '<div class="tour-step">خطوة '+dg(tourIx+1)+' من '+dg(TOUR.length)+'</div>'+
-    '<h3>'+esc(t.t)+'</h3><p>'+esc(t.d)+'</p>'+
+    '<div class="tour-step">'+dg(tourCur.i+1)+' من '+dg(def.steps.length)+' · '+esc(def.n)+'</div>'+
+    '<p>'+esc(step.text)+'</p>'+
     '<div class="tour-dots">'+dots+'</div>'+
     '<div class="tour-btns">'+
+      (tourCur.i>0?'<button class="btn" data-act="tourPrev">السابق</button>':'')+
+      (step.k==='a'?'':'<button class="btn pri" data-act="tourNext">'+(tourCur.i===def.steps.length-1?'تم':'التالي')+'</button>')+
       '<button class="btn" data-act="tourSkip">تخطي</button>'+
-      (tourIx>0?'<button class="btn" data-act="tourPrev">السابق</button>':'')+
-      '<button class="btn pri" data-act="tourNext">'+(tourIx===TOUR.length-1?'تم':'التالي')+'</button>'+
-    '</div></div>';
+    '</div>'+
+    '<button class="tour-off" data-act="tourOffAll">مش عايز شرح خالص</button>'+
+  '</div>';
   document.body.appendChild(el);tourEl=el;
+  document.body.classList.add('tour-on');
   try{
     var hh=el.querySelector('.tour-card').getBoundingClientRect().height;
     document.documentElement.style.setProperty('--tour-h',Math.round(hh)+'px');
-    document.body.classList.add('tour-on');
   }catch(e){}
+  document.querySelectorAll('.tour-hi').forEach(function(x){x.classList.remove('tour-hi')});
+  if(tgt){
+    tgt.classList.add('tour-hi');
+    try{tgt.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){try{tgt.scrollIntoView()}catch(x){}}
+    if(step.k==='a'){
+      var tag=(tgt.tagName||'').toLowerCase();
+      var ev=(tag==='input'||tag==='select'||tag==='textarea')?'input':'click';
+      var h=function(){
+        tgt.removeEventListener(ev,h);
+        setTimeout(function(){ACT.tourNext()},260);
+      };
+      tgt.addEventListener(ev,h);
+      if(ev==='input')tgt.addEventListener('change',h);
+    }
+  }
+}
+function tourBegin(def){
+  var d=tourData(),r=tourRec(d,def.id);
+  r.st='doing';
+  tourSave(d);
+  tourCur={id:def.id,i:Math.min(r.i||0,def.steps.length-1)};
+  tourPaint();
+}
+function tourEnd(st){
+  if(!tourCur)return;
+  var d=tourData(),r=tourRec(d,tourCur.id);
+  r.st=st||'done';r.i=0;
+  tourSave(d);
+  tourCur=null;
+  clearTour();
+  setTimeout(maybeTour,320);
 }
 function clearTour(){
   if(tourEl&&tourEl.parentNode)tourEl.parentNode.removeChild(tourEl);
   tourEl=null;
-  try{ document.body.classList.remove('tour-on'); document.documentElement.style.setProperty('--tour-h','0px'); }catch(e){}
+  try{document.body.classList.remove('tour-on');document.documentElement.style.setProperty('--tour-h','0px')}catch(e){}
+  document.querySelectorAll('.tour-hi').forEach(function(x){x.classList.remove('tour-hi')});
 }
-function showTour(){tourIx=0;ui.tab=TOUR[0].tab;clearTour();render()}
-function endTour(){
-  S.tour={done:true};save();
-  clearTour();render();
-}
+ACT.tourNext=function(){
+  if(!tourCur)return;
+  var def=tourDef(tourCur.id);
+  var d=tourData(),r=tourRec(d,def.id);
+  if(tourCur.i>=def.steps.length-1){tourEnd('done');return}
+  tourCur.i++;r.i=tourCur.i;tourSave(d);
+  tourPaint();
+};
+ACT.tourPrev=function(){
+  if(!tourCur||tourCur.i<=0){tourEnd('skipped');return}
+  var d=tourData(),r=tourRec(d,tourCur.id);
+  tourCur.i--;r.i=tourCur.i;tourSave(d);
+  tourPaint();
+};
+ACT.tourSkip=function(){tourEnd('skipped')};
+ACT.tourOffAll=function(){
+  confirmBox('تقفل الشرح كله؟','هيتوقف كل الشرح، وتقدر ترجّعه من الإعدادات → شرح التطبيق.','اقفل الشرح',false,'مش هتظهر جولات تلقائيًا تاني.');
+  var m=modals[modals.length-1];
+  if(m)m.yes=function(){
+    var d=tourData();d.off=true;tourSave(d);
+    tourCur=null;clearTour();
+    render();toast('اتقفل الشرح — تقدر ترجّعه من الإعدادات','ok');
+  };
+};
 function maybeTour(){
-  if(ui.locked)return;
-  if(!tourOn()){ if(tourEl)clearTour(); return }
-  var step=TOUR[tourIx]||TOUR[0];
-  if(tourEl&&ui.tab!==step.tab){ clearTour(); return }   // المستخدم راح لتاب تاني: الكارت بيختفي
-  if(!tourEl&&ui.tab===step.tab) paintTour();            // وبيرجع لما يرجع للتاب بتاعه
+  try{
+    if(ui.locked||!S.license.onboarded)return;
+    if(tourCur){tourPaint();return}
+    var t=tourPick();
+    if(t)tourBegin(t);
+  }catch(e){}
 }
-ACT.tourNext=function(){ if(tourIx>=TOUR.length-1){endTour();return} tourIx++;clearTour();ui.tab=TOUR[tourIx].tab;render() };
-ACT.tourPrev=function(){ if(tourIx>0){tourIx--;clearTour();ui.tab=TOUR[tourIx].tab;render()} };
-ACT.tourSkip=function(){ endTour() };
-ACT.retour=function(){ S.tour={done:false};save();showTour() };
+ACT.retour=function(){
+  var d=tourData();
+  openModal('شرح التطبيق',function(){
+    var h='<p class="small muted mb12">الشرح جولات صغيرة، كل واحدة بتظهر في وقتها. تقدر تشوف أي جولة تاني، أو تبدأ من الأول.</p>';
+    h+=TOURS.map(function(t){
+      var r=tourRec(d,t.id);
+      var st={todo:'لسه',doing:'في النص',done:'خلصت',skipped:'اتخطت'}[r.st]||'لسه';
+      return '<div class="li"><div class="mid"><b>'+esc(t.n)+'</b><small>'+st+'</small></div>'+
+        '<button class="btn sm" data-act="tourPlay" data-id="'+t.id+'">اعرضها</button></div>';
+    }).join('');
+    h+='<button class="btn pri block mt12" data-act="tourReset">'+I('help','sm')+' عيد الشرح من الأول</button>';
+    return h;
+  });
+};
+ACT.tourPlay=function(el){
+  var id=el.getAttribute('data-id'),def=tourDef(id);
+  if(!def)return;
+  closeModal();
+  var d=tourData();
+  d.off=false;tourRec(d,id).st='todo';tourRec(d,id).i=0;tourSave(d);
+  tourCur=null;
+  setTimeout(function(){tourBegin(def)},120);
+};
+ACT.tourReset=function(){
+  var d=tourData();
+  d.off=false;d.map={};
+  tourSave(d);closeModal();
+  tourCur=null;
+  setTimeout(maybeTour,200);
+  toast('الشرح هيبدأ من الأول','ok');
+};
 /* زر الرجوع في الأندرويد: نقفل النافذة، أو نرجع للرئيسية — مش نقفل التطبيق */
 window.HessetiBack=function(){
   try{
-    if(tourEl){ endTour(); return true }
+    if(tourCur){ if(tourCur.i>0){ACT.tourPrev()}else{tourEnd('skipped')} return true }
     if(modals.length){ closeModal(); return true }
     if(ui.tab!=='today'){ ui.tab='today'; render(); window.scrollTo(0,0); return true }
     return false;
@@ -4341,8 +4523,8 @@ function vSettings(){
     (bk.length?bk.map(function(b){return '<div class="li"><div class="mid"><b>'+fmtDate(b.date)+'</b><small>'+dg(Math.max(1,Math.round(b.size/1024)))+' ك.ب</small></div><button class="btn sm" data-act="dlBackup" data-d="'+b.date+'" aria-label="تنزيل النسخة">'+I('download','sm')+'</button><button class="btn sm acc" data-act="restoreBackup" data-d="'+b.date+'">استرجاع</button></div>'}).join(''):'<p class="xs muted">لسه مفيش نسخ تلقائية.</p>')+'</div>';
 
   h+='<div class="card mb12"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px">شرح التطبيق</h3>'+
-    '<p class="xs muted mb12">لو حبيت تشوف شرح الشاشات تاني، من هنا.</p>'+
-    '<button class="btn sm" data-act="retour">'+I('help','sm')+' إعادة الشرح</button></div>';
+    '<p class="xs muted mb12">الشرح جولات صغيرة. من هنا تعرض أي جولة تاني، أو تبدأ من الأول.</p>'+
+    '<button class="btn sm" data-act="retour">'+I('help','sm')+' شرح التطبيق</button></div>';
 
   h+='<div class="card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px">البيانات</h3><p class="xs muted mb12">'+(S.students.length?('على الجهاز '+nStu(S.students.length)+' و'+nGrp(S.groups.length)+'. اعمل نسخة قبل أي مسح.'):'لسه مفيش بيانات على الجهاز.')+'</p><div class="row wrapx">'+
     (S.students.length?'':'<button class="btn sm" data-act="loadDemo">'+I('download','sm')+' تحميل بيانات تجريبية</button>')+
