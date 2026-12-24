@@ -62,7 +62,10 @@ public final class License {
         long expiry = lifetime ? 0xFFFFL : Math.min(0xFFFFL, localDay(nowMs) + days - EPOCH);
         payload[6] = (byte) ((expiry >>> 8) & 0xFF);
         payload[7] = (byte) (expiry & 0xFF);
-        payload[8] = (byte) (rnd == null ? 0 : rnd.nextInt(256));
+        java.security.SecureRandom safeRnd = (rnd instanceof java.security.SecureRandom)
+                ? (java.security.SecureRandom) rnd
+                : new java.security.SecureRandom();
+        payload[8] = (byte) safeRnd.nextInt(256);
 
         byte[] mac = mac(payload);
         byte[] all = new byte[BYTES];
@@ -88,7 +91,8 @@ public final class License {
         System.arraycopy(all, PAYLOAD, given, 0, MAC_LEN);
 
         byte[] expect = mac(payload);
-        if (!constantTimeEquals(given, expect, MAC_LEN)) {
+        int verifyLen = Math.min(MAC_LEN, expect.length);
+        if (expect.length < MAC_LEN || !constantTimeEquals(given, expect, verifyLen)) {
             r.reason = ERR_MAC;
             return r;
         }
@@ -114,7 +118,8 @@ public final class License {
             return r;
         }
         // A clock that jumped backwards is treated as tampering, not as more time.
-        if (!r.lifetime && lastSeenDay > 0 && today < lastSeenDay - 1) {
+        // nowMs <= 0 means no real clock; lastSeenDay 0 is a first activation and is allowed.
+        if (nowMs <= 0 || (lastSeenDay > 0 && today < lastSeenDay)) {
             r.reason = ERR_CLOCK;
             return r;
         }

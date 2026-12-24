@@ -48,6 +48,8 @@ public final class Codec {
             }
         }
         if (pos != byteCount) return null;
+        int mask = (1 << bits) - 1;
+        if (bits > 0 && (buffer & mask) != 0) return null;
         return out;
     }
 
