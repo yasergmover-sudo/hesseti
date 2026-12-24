@@ -919,6 +919,7 @@ button.li:active{background:var(--card-alt)}
 .alert{
   display:flex;
   align-items:center;
+  flex-wrap:wrap;
   gap:10px;
   padding:12px;
   border-radius:var(--r);
@@ -933,7 +934,8 @@ button.li:active{background:var(--card-alt)}
 .alert .al-ic{color:var(--warn);flex:none}
 .alert.bad .al-ic{color:var(--bad)}
 .alert.info .al-ic{color:var(--info)}
-.alert b{display:block;font-size:14px;line-height:1.3}
+.alert .sp{flex:1 1 190px;min-width:0}
+.alert b{display:block;font-size:14px;line-height:1.3;overflow-wrap:break-word}
 .alert span{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 
 /* ========= شريط التقدم / مفتاح-قيمة / الشهور ========= */
@@ -3982,7 +3984,7 @@ function schedItems(day){
 function schedConflicts(day,time,dur,exceptId){
   var s=hmMin(time),e=s+(+dur||60),out=[];
   schedItems(day).forEach(function(it){
-    if(exceptId&&it.g.id===exceptId)return;
+    if(exceptId&&String(it.g.id)===String(exceptId))return;
     if(s<it.end&&it.start<e)out.push(it);
   });
   return out;
@@ -3993,7 +3995,7 @@ function schedFree(day,time,dur,exceptId){
   while(guard++<200){
     hit=null;
     schedItems(day).forEach(function(it){
-      if(exceptId&&it.g.id===exceptId)return;
+      if(exceptId&&String(it.g.id)===String(exceptId))return;
       if(s<it.end&&it.start<s+d&&(!hit||it.end>hit.end))hit=it;
     });
     if(!hit)break;
@@ -4012,7 +4014,7 @@ function schedFreeForDays(days,time,dur,exceptId){
     var hit=null;
     days.forEach(function(day){
       schedItems(day).forEach(function(it){
-        if(exceptId&&it.g.id===exceptId)return;
+        if(exceptId&&String(it.g.id)===String(exceptId))return;
         if(s<it.end&&it.start<s+d){if(!hit||it.end>hit.end)hit=it}
       });
     });
@@ -4036,7 +4038,7 @@ function vSchedule(){
   var nowMin=new Date().getHours()*60+new Date().getMinutes(),drawn=false;
   h+='<div class="cards">';
   items.forEach(function(it){
-    if(isToday&&!drawn&&it.start>nowMin){
+    if(isToday&&!drawn&&it.start>=nowMin){
       h+='<div class="nowline"><span>'+I('clock','sm')+' دلوقتي '+fmtTime(minHM(nowMin))+'</span></div>';
       drawn=true;
     }
