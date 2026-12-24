@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:id="@+id/appbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_appbar"
+        android:paddingLeft="12dp"
+        android:paddingRight="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="18dp">
+
+        <ImageView
+            android:id="@+id/btn_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_back"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"/>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginRight="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/new_student"
+                android:textColor="@color/white"
+                android:textSize="22sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/tv_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#C6E4DC"
+                android:textSize="13sp"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout style="@style/Card">
+                <TextView style="@style/SectionTitle" android:text="@string/name"/>
+                <EditText
+                    android:id="@+id/et_name"
+                    style="@style/Field"
+                    android:layout_marginTop="10dp"
+                    android:hint="مثال: أحمد محمد"
+                    android:inputType="textPersonName"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/phone"/>
+                <EditText
+                    android:id="@+id/et_phone"
+                    style="@style/Field"
+                    android:hint="01xxxxxxxxx"
+                    android:inputType="phone"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/photo"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:id="@+id/img_photo"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:background="@drawable/bg_photo_box"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="@string/photo"/>
+
+                    <TextView
+                        android:id="@+id/btn_photo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_marginRight="12dp"
+                        android:background="@drawable/bg_btn_secondary"
+                        android:gravity="center"
+                        android:paddingLeft="18dp"
+                        android:paddingRight="18dp"
+                        android:text="@string/add_photo"
+                        android:textColor="@color/brand"
+                        android:textSize="14sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card" android:layout_marginTop="14dp">
+                <TextView style="@style/SectionTitle" android:text="@string/group"/>
+
+                <Spinner
+                    android:id="@+id/sp_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:id="@+id/lbl_price" android:text="@string/monthly_price"/>
+                <EditText
+                    android:id="@+id/et_price"
+                    style="@style/Field"
+                    android:hint="0"
+                    android:inputType="numberDecimal"/>
+
+                <TextView
+                    android:id="@+id/tv_group_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/ink3"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"/>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card" android:layout_marginTop="14dp">
+                <TextView style="@style/SectionTitle" android:text="@string/guardian_section"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/guardian_name"/>
+                <EditText
+                    android:id="@+id/et_guardian_name"
+                    style="@style/Field"
+                    android:inputType="textPersonName"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/guardian_phone"/>
+                <EditText
+                    android:id="@+id/et_guardian_phone"
+                    style="@style/Field"
+                    android:inputType="phone"/>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card" android:layout_marginTop="14dp">
+                <TextView style="@style/SectionTitle" android:text="اختياري"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/level"/>
+                <EditText
+                    android:id="@+id/et_level"
+                    style="@style/Field"
+                    android:hint="مثال: تالتة ثانوي"
+                    android:inputType="text"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/behavior"/>
+                <EditText
+                    android:id="@+id/et_behavior"
+                    style="@style/Field"
+                    android:hint="مثال: ملتزم"
+                    android:inputType="text"/>
+
+                <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/notes"/>
+                <EditText
+                    android:id="@+id/et_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="90dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="top|right"
+                    android:inputType="textMultiLine"
+                    android:padding="14dp"
+                    android:textColor="@color/ink"
+                    android:textColorHint="@color/ink3"
+                    android:textSize="15sp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@color/card"
+        android:elevation="12dp"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/btn_save"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_primary"
+            android:gravity="center"
+            android:text="@string/save"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/btn_save_new"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginRight="10dp"
+            android:background="@drawable/bg_btn_secondary"
+            android:gravity="center"
+            android:text="@string/save_and_new"
+            android:textColor="@color/brand"
+            android:textSize="15sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+</LinearLayout>

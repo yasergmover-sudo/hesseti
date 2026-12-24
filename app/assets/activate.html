@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B6356">
+<title>حصّتي – تفعيل النسخة</title>
+
+<style>
+/* IBM Plex Sans Arabic - shipped inside the app */
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-ar-400.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-lat-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-ar-600.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-lat-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plex-ar-600.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plex-lat-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/plex-ar-700.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/plex-lat-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/plex-ar-700.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/plex-lat-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+
+  :root{
+    --bg:#F5F1E9; --card:#FFFFFF; --ink:#1C1917; --mute:#746A5E;
+    --line:#E6DEC9; --pri:#0B6356; --pri-d:#07473E; --pri-soft:#E2F2EE;
+    --gold:#E9BE6A; --bad:#C23D36; --bad-soft:#FCE7E5; --ok:#147449; --ok-soft:#E3F5EC;
+    --shadow:0 4px 16px rgba(28,25,23,.07),0 1px 3px rgba(28,25,23,.04);
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html,body{max-width:100%;overflow-x:hidden}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:calc(28px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+  .wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;margin:auto 0}
+  .head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--pri-d),var(--pri));box-shadow:0 6px 18px rgba(11,99,86,.25)}
+  .logo svg{width:30px;height:30px}
+  .head h1{margin:0;font-size:1.45rem;font-weight:800;letter-spacing:-.2px}
+  .head small{display:block;color:var(--pri);font-weight:700;font-size:.72rem;letter-spacing:.3px;margin-bottom:2px}
+  .lead{margin:0 2px 4px;color:var(--mute);font-size:.9rem;line-height:1.65}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;box-shadow:var(--shadow)}
+  .lbl{font-size:.78rem;font-weight:700;color:var(--mute);margin-bottom:8px;letter-spacing:.2px}
+  .devrow{display:flex;align-items:center;gap:10px}
+  .dev{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:center;
+    font-size:1.32rem;font-weight:700;letter-spacing:2.5px;color:var(--pri-d);
+    background:var(--pri-soft);border-radius:12px;padding:12px 8px;user-select:all}
+  .hint{color:var(--mute);font-size:.76rem;margin-top:9px;line-height:1.5}
+  .btn{border:0;border-radius:13px;font-family:inherit;font-weight:700;font-size:.95rem;
+    padding:13px 16px;cursor:pointer;transition:transform .06s,filter .15s}
+  .btn:active{transform:scale(.985)}
+  .btn.pri{background:var(--pri);color:#fff;width:100%;margin-top:12px;font-size:1rem;padding:15px}
+  .btn.pri[disabled]{opacity:.55}
+  .btn.soft{background:var(--pri-soft);color:var(--pri-d);padding:11px 14px;font-size:.85rem;flex:none}
+  .code{width:100%;direction:ltr;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:.95rem;letter-spacing:1px;font-weight:700;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:12px;padding:14px 10px;background:#FCFAF6;outline:none}
+  .code:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(11,99,86,.12)}
+  .msg{display:none;margin-top:12px;border-radius:12px;padding:11px 13px;font-size:.86rem;line-height:1.55}
+  .msg.bad{display:block;background:var(--bad-soft);color:var(--bad)}
+  .msg.ok{display:block;background:var(--ok-soft);color:var(--ok)}
+  .msg.warn{display:block;background:#FDF2DC;color:#8A5A10}
+  .foot{margin-top:6px;padding-top:8px;text-align:center;color:#9A8F80;font-size:.74rem}
+  .row{display:flex;gap:8px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:#1C1917;color:#fff;
+    padding:11px 18px;border-radius:12px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast.on{opacity:.96}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 28 28" fill="none">
+        <path d="M14 2.5l3 6.2 6.2-3-3 6.2 6.3 2.1-6.3 2.1 3 6.2-6.2-3-3 6.2-3-6.2-6.2 3 3-6.2L1.5 14l6.3-2.1-3-6.2 6.2 3L14 2.5z" fill="#E9BE6A"/>
+        <circle cx="14" cy="14" r="3.4" fill="#0B6356"/>
+      </svg>
+    </div>
+    <div>
+      <small>حصّتي</small>
+      <h1>تفعيل النسخة</h1>
+    </div>
+  </div>
+
+  <p class="lead">البرنامج بيشتغل من غير إنترنت. ابعت رقم الجهاز اللي تحت للبائع، وهو هيبعتلك كود التفعيل، وتحطه هنا.</p>
+
+  <div class="msg" id="topmsg"></div>
+
+  <div class="card">
+    <div class="lbl">رقم الجهاز</div>
+    <div class="devrow">
+      <div class="dev" id="dev">—</div>
+      <button class="btn soft" id="copyDev" type="button">نسخ</button>
+    </div>
+    <div class="hint">الرقم ده خاص بالجهاز ده. لو غيّرت الموبايل هتحتاج كود جديد.</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">كود التفعيل</div>
+    <input id="code" type="text" class="code" inputmode="text" autocomplete="off" autocorrect="off"
+           spellcheck="false" maxlength="29" placeholder="الصق الكود هنا" dir="ltr" aria-label="كود التفعيل">
+    <button class="btn pri" id="go" type="button">تفعيل</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="foot">حصّتي · النسخة <span id="ver">1.3.41</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var REASONS = {
+    none: '',
+    format: 'الكود مش مظبوط. اتأكد إنك كتبته كامل (24 حرف) وجرب تاني.',
+    mac:    'الكود غلط. راجع الحروف والأرقام اللي كتبتها.',
+    device: 'الكود ده مش بيخص الجهاز ده. ابعت رقم الجهاز اللي فوق للبائع.',
+    expired:'الكود ده انتهت صلاحيته. اطلب من البائع كود جديد.',
+    clock:  'تاريخ الجهاز اتغيّر. رجّع التاريخ والوقت الصح وجرب تاني. لو التاريخ مظبوط وبرضه مش راضي يفتح، ابعت رقم الجهاز للبائع واطلب كود جديد.'
+  };
+  var AT_LOAD = {
+    expired: 'اشتراكك خلص. ابعت رقم الجهاز للبائع، وأول ما يوصلك الكود الجديد اكتبه تحت.',
+    clock:   'تاريخ الجهاز متغيّر، فالتطبيق وقف. رجّع التاريخ الصح وجرب تاني — ولو التاريخ مظبوط، ابعت رقم الجهاز اللي تحت للبائع واطلب كود جديد.'
+  };
+
+  var dev = '';
+  try { dev = HessetiNative.deviceCodeJs(); } catch(e) { dev = '????-????'; }
+  $('dev').textContent = dev;
+
+  $('copyDev').addEventListener('click', function(){
+    try { HessetiNative.copy(dev); } catch(e) {}
+    toast('رقم الجهاز اتنسخ');
+  });
+
+  function toast(t){
+    var el = $('toast');
+    el.textContent = t;
+    el.classList.add('on');
+    setTimeout(function(){ el.classList.remove('on'); }, 1700);
+  }
+
+  var input = $('code');
+  input.addEventListener('input', function(){
+    var caret = input.selectionStart || 0;
+    var typed = input.value.slice(0, caret).replace(/[^0-9A-Za-z]/g, '').length;
+    var raw = input.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (raw.length > 24) raw = raw.slice(0, 24);
+    var out = raw.replace(/(.{4})/g, '$1-').replace(/-$/, '');
+    if (input.value !== out) input.value = out;
+    var pos = out.length, seen = 0;
+    if (typed < raw.length) {
+      for (var i = 0; i < out.length; i++) {
+        if (/[0-9A-Z]/.test(out.charAt(i))) seen++;
+        if (seen >= typed) { pos = i + 1; break; }
+      }
+      if (typed === 0) pos = 0;
+    }
+    try { input.setSelectionRange(pos, pos); } catch(e) {}
+  });
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); doActivate(); }
+  });
+
+  function show(el, text, kind){
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+  }
+
+  function doActivate(){
+    var raw = input.value;
+    if (!raw.replace(/[^0-9A-Z]/g, '')) {
+      show($('msg'), 'اكتب كود التفعيل الأول.', 'bad');
+      return;
+    }
+    var res;
+    try { res = JSON.parse(HessetiNative.activate(raw)); }
+    catch(e) { res = { ok:false, reason:'format' }; }
+    if (res.ok) {
+      var line = res.lifetime ? 'النسخة اتفعّلت مدى الحياة ✓' : 'النسخة اتفعّلت لحد ' + res.until + ' ✓';
+      show($('msg'), line, 'ok');
+      $('go').disabled = true;
+      setTimeout(function(){ try { HessetiNative.openApp(); } catch(e) {} }, 850);
+    } else {
+      show($('msg'), REASONS[res.reason] || REASONS.format, 'bad');
+    }
+  }
+  $('go').addEventListener('click', doActivate);
+
+  var q = (location.search || '').replace('?', '');
+  var reason = '';
+  q.split('&').forEach(function(p){
+    var kv = p.split('=');
+    if (kv[0] === 'reason') reason = decodeURIComponent(kv[1] || '');
+  });
+  if (reason && reason !== 'none' && AT_LOAD[reason]) {
+    show($('topmsg'), AT_LOAD[reason], 'warn');
+  }
+})();
+</script>
+</body>
+</html>
