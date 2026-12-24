@@ -81,8 +81,15 @@ class Bridge {
     public String testNotif(int seconds) {
         try {
             long at = System.currentTimeMillis() + Math.max(1, seconds) * 1000L;
-            boolean set = Reminders.scheduleOnce(act, 900001, at, "حصّتي — تجربة إشعار",
-                    "لو وصلك ده، الإشعارات شغالة على الموبايل ده.");
+            String cur = store.get(Reminders.KEY);
+            org.json.JSONArray arr = new org.json.JSONArray(cur == null || cur.length() == 0 ? "[]" : cur);
+            org.json.JSONObject one = new org.json.JSONObject();
+            one.put("id", 900001);
+            one.put("at", at);
+            one.put("title", "حصّتي — تجربة إشعار");
+            one.put("body", "لو وصلك ده، الإشعارات شغالة على الموبايل ده.");
+            arr.put(one);
+            boolean set = Reminders.schedule(act, arr.toString()) > 0;
             boolean now = Notif.show(act, "حصّتي", "الإشعارات شغالة ✓");
             return "{\"ok\":" + (set || now) + ",\"allowed\":" + Notif.allowed(act) + ",\"seconds\":" + seconds + "}";
         } catch (Throwable t) {
