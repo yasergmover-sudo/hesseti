@@ -114,7 +114,7 @@ public final class License {
             return r;
         }
         // A clock that jumped backwards is treated as tampering, not as more time.
-        if (lastSeenDay > 0 && today < lastSeenDay - 1) {
+        if (!r.lifetime && lastSeenDay > 0 && today < lastSeenDay - 1) {
             r.reason = ERR_CLOCK;
             return r;
         }
