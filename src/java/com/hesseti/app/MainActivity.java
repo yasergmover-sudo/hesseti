@@ -36,6 +36,22 @@ public class MainActivity extends Activity {
     private String page = "";
     private ValueCallback<Uri[]> fileCallback;
     private static final int REQ_FILE = 41;
+    private static final int REQ_SAVE = 42;
+    private String pendingSave;
+
+    void createDocument(String name, String body) {
+        try {
+            pendingSave = body;
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Exception e) {
+            pendingSave = null;
+            android.widget.Toast.makeText(this, "مش عارف أحفظ الملف", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -172,8 +188,9 @@ public class MainActivity extends Activity {
                         FLAG_LAYOUT_STABLE | (isDark ? 0 : (FLAG_LIGHT_STATUS | FLAG_LIGHT_NAV)));
             } else {
                 getWindow().setStatusBarColor(Color.parseColor(BAR_TEAL));
-                getWindow().setNavigationBarColor(bg);
-                getWindow().getDecorView().setSystemUiVisibility(FLAG_LAYOUT_STABLE | FLAG_LIGHT_NAV);
+                getWindow().setNavigationBarColor(Build.VERSION.SDK_INT >= 26 ? bg : Color.BLACK);
+                getWindow().getDecorView().setSystemUiVisibility(
+                        FLAG_LAYOUT_STABLE | (isDark ? 0 : FLAG_LIGHT_NAV));
             }
         } catch (Exception e) {
         }
@@ -334,6 +351,27 @@ public class MainActivity extends Activity {
             if (res == RESULT_OK && data != null && data.getData() != null) out = new Uri[]{data.getData()};
             if (fileCallback != null) fileCallback.onReceiveValue(out);
             fileCallback = null;
+            return;
+        }
+        if (req == REQ_SAVE) {
+            String body = pendingSave;
+            pendingSave = null;
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            String message = "مش عارف أحفظ الملف";
+            try {
+                if (body != null) {
+                    java.io.OutputStream o = getContentResolver().openOutputStream(data.getData());
+                    try {
+                        o.write(body.getBytes("UTF-8"));
+                    } finally {
+                        o.close();
+                    }
+                    message = "الملف اتحفظ";
+                }
+            } catch (Exception e) {
+                android.util.Log.w("Hesseti", "save failed", e);
+            }
+            android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         super.onActivityResult(req, res, data);

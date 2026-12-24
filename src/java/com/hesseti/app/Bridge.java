@@ -150,7 +150,7 @@ class Bridge {
                 return o;
             }
             long today = License.localDay(now);
-            store.put("lic.lastSeen", String.valueOf(today));
+            store.put("lic.lastSeen", String.valueOf(Math.max(today, lastSeen())));
             o.put("active", true);
             o.put("lifetime", r.lifetime);
             o.put("until", r.lifetime ? "" : isoDate(r.expiryDay));
@@ -178,17 +178,14 @@ class Bridge {
             long now = System.currentTimeMillis();
             long seen = lastSeen();
             License.Result r = License.verify(code, deviceCode(), now, seen);
-            // A phone clock that once jumped forward used to lock the app for good: every
-            // later check (and every new code) failed on the stored "last seen" day, and the
-            // only way out was clearing the app data, which wipes the teacher's records.
-            // A code minted after the problem, i.e. a different one from the stored code,
-            // now resets that baseline instead of being refused.
+            boolean resetClock = false;
             if (!r.ok && License.ERR_CLOCK.equals(r.reason)) {
                 String stored = store.get("lic.code");
-                String given = com.hesseti.lic.Codec.normalize(code);
-                if (stored == null || !stored.equals(given)) {
-                    License.Result r2 = License.verify(code, deviceCode(), now, 0);
-                    if (r2.ok) r = r2;
+                License.Result old = stored == null ? null : License.verify(stored, deviceCode(), 0L, 0);
+                License.Result r2 = License.verify(code, deviceCode(), now, 0);
+                if (r2.ok && (old == null || !old.ok || r2.expiryDay > old.expiryDay)) {
+                    r = r2;
+                    resetClock = true;
                 }
             }
             if (!r.ok) {
@@ -197,7 +194,8 @@ class Bridge {
                 return o.toString();
             }
             store.put("lic.code", com.hesseti.lic.Codec.normalize(code));
-            store.put("lic.lastSeen", String.valueOf(License.localDay(now)));
+            long day = License.localDay(now);
+            store.put("lic.lastSeen", String.valueOf(resetClock ? day : Math.max(day, seen)));
             o.put("ok", true);
             o.put("lifetime", r.lifetime);
             o.put("until", r.lifetime ? "" : isoDate(r.expiryDay));
@@ -237,33 +235,45 @@ class Bridge {
 
     private static final int PIN_ITER = 120000;
 
+    /** PBKDF2-HMAC-SHA256 written over Mac, so every Android version derives the same key. */
     private static byte[] pbkdf2(String pass, byte[] salt, int iter, int len) {
         try {
-            javax.crypto.SecretKeyFactory f;
-            try {
-                f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-            } catch (Exception e) {
-                f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
+            byte[] secret = pass.getBytes("UTF-8");
+            if (secret.length == 0) secret = new byte[1];
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret, "HmacSHA256"));
+            byte[] out = new byte[len];
+            int off = 0;
+            for (int block = 1; off < len; block++) {
+                mac.update(salt);
+                mac.update(new byte[]{(byte) (block >>> 24), (byte) (block >>> 16),
+                        (byte) (block >>> 8), (byte) block});
+                byte[] u = mac.doFinal();
+                byte[] t = u.clone();
+                for (int i = 1; i < iter; i++) {
+                    u = mac.doFinal(u);
+                    for (int j = 0; j < t.length; j++) t[j] ^= u[j];
+                }
+                int n = Math.min(t.length, len - off);
+                System.arraycopy(t, 0, out, off, n);
+                off += n;
             }
-            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(
-                    pass.toCharArray(), salt, iter, len * 8);
-            return f.generateSecret(spec).getEncoded();
+            return out;
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Stores a PIN as pbkdf2 + random salt, never as a plain hash of the digits. */
-    @JavascriptInterface
-    public String pinMake(String pin) {
+    /** kind 0 is the current derivation; 1 and 2 open data written by earlier versions. */
+    private static byte[] derive(int kind, String pass, byte[] salt, int iter, int len) {
+        if (kind == 0) return pbkdf2(pass, salt, iter, len);
         try {
-            byte[] salt = new byte[16];
-            new java.security.SecureRandom().nextBytes(salt);
-            byte[] h = pbkdf2(pin == null ? "" : pin, salt, PIN_ITER, 32);
-            if (h == null) return "";
-            return "p2$" + PIN_ITER + "$" + b64(salt) + "$" + b64(h);
+            javax.crypto.SecretKeyFactory f = javax.crypto.SecretKeyFactory.getInstance(
+                    kind == 1 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1");
+            return f.generateSecret(new javax.crypto.spec.PBEKeySpec(
+                    pass.toCharArray(), salt, iter, len * 8)).getEncoded();
         } catch (Exception e) {
-            return "";
+            return null;
         }
     }
 
@@ -276,11 +286,11 @@ class Bridge {
             int iter = Integer.parseInt(p[1]);
             byte[] salt = unb64(p[2]);
             byte[] want = unb64(p[3]);
-            byte[] got = pbkdf2(pin == null ? "" : pin, salt, iter, want.length);
-            if (got == null) return "0";
-            int diff = 0;
-            for (int i = 0; i < want.length; i++) diff |= (want[i] ^ got[i]);
-            return diff == 0 ? "1" : "0";
+            for (int kind = 0; kind < 3; kind++) {
+                byte[] got = derive(kind, pin == null ? "" : pin, salt, iter, want.length);
+                if (got != null && java.security.MessageDigest.isEqual(want, got)) return "1";
+            }
+            return "0";
         } catch (Exception e) {
             return "0";
         }
@@ -317,23 +327,25 @@ class Bridge {
 
     @JavascriptInterface
     public String decryptText(String envelope, String pass) {
-        try {
-            if (envelope == null) return "";
-            String[] p = envelope.trim().split("\n");
-            if (p.length != 5 || !"HSA1".equals(p[0].trim())) return "";
-            int iter = Integer.parseInt(p[1].trim());
-            byte[] salt = unb64(p[2].trim());
-            byte[] iv = unb64(p[3].trim());
-            byte[] data = unb64(p[4].trim());
-            byte[] key = pbkdf2(pass == null ? "" : pass, salt, iter, 32);
-            if (key == null) return "";
-            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"),
-                    new javax.crypto.spec.GCMParameterSpec(128, iv));
-            return new String(c.doFinal(data), "UTF-8");
-        } catch (Exception e) {
-            return "";
+        if (envelope == null) return "";
+        String[] p = envelope.trim().split("\n");
+        if (p.length != 5 || !"HSA1".equals(p[0].trim())) return "";
+        String pw = pass == null ? "" : pass;
+        for (int kind = 0; kind < 3; kind++) {
+            try {
+                int iter = Integer.parseInt(p[1].trim());
+                if (iter < 1 || iter > 1000000) return "";
+                byte[] key = derive(kind, pw, unb64(p[2].trim()), iter, 32);
+                if (key == null) continue;
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                        new javax.crypto.spec.GCMParameterSpec(128, unb64(p[3].trim())));
+                return new String(c.doFinal(unb64(p[4].trim())), "UTF-8");
+            } catch (Exception e) {
+                // wrong derivation or wrong password: try the next one
+            }
         }
+        return "";
     }
 
     /** Saves an encrypted backup where the user can find it again. */
@@ -429,44 +441,42 @@ class Bridge {
     }
 
     /** Saves an exported backup file where the user can find it again. */
+    /** Saves an exported backup file where the user can find it again. */
     @JavascriptInterface
     public void saveFile(String name, String text) {
         final String safe = name == null ? "hessati-backup.json" : name.replaceAll("[^A-Za-z0-9._-]", "_");
         final String body = text == null ? "" : text;
-        final String where;
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Downloads.DISPLAY_NAME, safe);
-                v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                Uri uri = act.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (uri == null) throw new Exception("insert failed");
-                java.io.OutputStream out = act.getContentResolver().openOutputStream(uri);
-                out.write(body.getBytes("UTF-8"));
-                out.close();
-                where = "التنزيلات";
-            } else {
-                File dir = act.getExternalFilesDir(null);
-                if (dir == null) dir = act.getFilesDir();
-                File f = new File(dir, safe);
-                FileOutputStream out = new FileOutputStream(f);
-                out.write(body.getBytes("UTF-8"));
-                out.close();
-                where = f.getAbsolutePath();
-            }
+        if (Build.VERSION.SDK_INT < 29) {
             act.runOnUiThread(new Runnable() {
                 public void run() {
-                    android.widget.Toast.makeText(act, "الملف اتحفظ في " + where, android.widget.Toast.LENGTH_LONG).show();
+                    act.createDocument(safe, body);
                 }
             });
-        } catch (Exception e) {
-            act.runOnUiThread(new Runnable() {
-                public void run() {
-                    android.widget.Toast.makeText(act, "مش عارف أحفظ الملف", android.widget.Toast.LENGTH_SHORT).show();
-                }
-            });
+            return;
         }
+        Uri uri = null;
+        String message;
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+            v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+            v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            uri = act.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new Exception("insert failed");
+            java.io.OutputStream out = act.getContentResolver().openOutputStream(uri);
+            try {
+                out.write(body.getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+            message = "الملف اتحفظ في التنزيلات";
+        } catch (Exception e) {
+            if (uri != null) {
+                try { act.getContentResolver().delete(uri, null, null); } catch (Exception ignored) { }
+            }
+            message = "مش عارف أحفظ الملف";
+        }
+        toast(message);
     }
 
     @JavascriptInterface
