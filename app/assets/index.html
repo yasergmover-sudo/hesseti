@@ -1468,6 +1468,7 @@ function nDay(n){return nAr(n,'يوم','يومين','أيام','يومًا')}
 function nPay(n){return nAr(n,'دفعة','دفعتين','دفعات','دفعةً')}
 function nChg(n){return nAr(n,'مستحق','مستحقين','مستحقات','مستحقًا')}
 function nSes(n){return nAr(n,'حصة','حصتين','حصص','حصةً')}
+function nMin(n){return nAr(n,'دقيقة','دقيقتين','دقايق','دقيقة')}
 function nRec(n){return nAr(n,'تسجيل حضور','تسجيلَي حضور','تسجيلات حضور','تسجيل حضور')}
 /* 1.3.4: نوع الطالب – من الحقل، وإلا تخمين من الاسم */
 var FEMN={'مريم':1,'سلمى':1,'سلمي':1,'منى':1,'منة':1,'هبة':1,'هبه':1,'نور':1,'سارة':1,'ساره':1,'ملك':1,'رنا':1,'دينا':1,'هند':1,'أميرة':1,'اميرة':1,'شيماء':1,'دعاء':1,'هناء':1,'آية':1,'ايه':1,'مروة':1,'نادية':1,'سعاد':1,'أسماء':1,'اسماء':1,'ياسمين':1,'رانيا':1,'نهى':1,'ليلى':1,'جميلة':1,'فاطمة':1,'زينب':1,'خديجة':1,'رقية':1,'صفية':1,'عائشة':1,'حبيبة':1,'جنى':1,'لينا':1,'مايا':1,'ميرا':1,'روان':1,'ريم':1,'غادة':1,'سها':1,'بسمة':1,'لمياء':1,'شروق':1,'عبير':1,'سناء':1,'وفاء':1,'نجوى':1,'سهام':1,'إيمان':1,'ايمان':1,'حنان':1,'نرمين':1,'مارينا':1,'سلمى الله':1,'هبة الله':1,'منة الله':1,'آلاء':1,'الاء':1,'إسراء':1,'اسراء':1,'أمنية':1,'امنية':1,'شهد':1,'فرح':1,'مروان':0};
@@ -2101,7 +2102,7 @@ function syncCharge(s,st){
     date:s.date,month:s.date.slice(0,7),kind:'session',
     unit:unit,minutes:mins,r5:r5,amount:amt,
     status:old?old.status:'unpaid',
-    desc:indiv?('حصة فردية ('+dg(mins)+' دقيقة)'):(s.extra?('حصة إضافية – '+g.name):('حصة '+g.name))
+    desc:indiv?('حصة فردية ('+nMin(mins)+')'):(s.extra?('حصة إضافية – '+g.name):('حصة '+g.name))
   };
   if(monthly&&s.extra&&!(amt>0)){ if(idx>=0)S.charges.splice(idx,1); return; }
   if(old)ext(old,ch);else S.charges.push(ch);
@@ -2786,7 +2787,7 @@ function vToday(){
   /* تذكير قبل الحصة */
   upcomingSessions().forEach(function(u){
     var g=gById(u.s.groupId);
-    h+='<div class="alert info">'+I('bell','sm al-ic')+'<div class="sp"><b>'+(u.diff>0?'حصة بعد '+dg(u.diff)+' دقيقة':(u.diff===0?'الحصة بتبدأ دلوقتي':'الحصة بدأت'))+'</b><span>'+esc(g.name)+' – '+fmtTime(u.s.time)+'</span></div><button class="btn pri sm" data-act="att" data-sid="'+u.s.id+'" data-date="'+t+'">الحضور</button></div>';
+    h+='<div class="alert info">'+I('bell','sm al-ic')+'<div class="sp"><b>'+(u.diff>0?'حصة بعد '+nMin(u.diff):(u.diff===0?'الحصة بتبدأ دلوقتي':'الحصة بدأت'))+'</b><span>'+esc(g.name)+' – '+fmtTime(u.s.time)+'</span></div><button class="btn pri sm" data-act="att" data-sid="'+u.s.id+'" data-date="'+t+'">الحضور</button></div>';
   });
 
   /* تنبيهات الغياب المتتالي */
@@ -3648,7 +3649,7 @@ function stmtData(sid,from,to){
     if(r.status==='p'){stt='حاضر';pc++}
     else{var isM0=g&&g.priceMode==='month'&&g.type!=='individual';var c=g?absenceCharged(g,r):true;stt=isM0?'غياب':(c?'غياب محسوب':'غياب مش محسوب');cls=isM0?'':(c?'ab-c':'ab-f');if(isM0)am++;else if(c)ac++;else af++}
     var isM=g&&g.priceMode==='month'&&g.type!=='individual';
-    lines.push({d:s.date,o:1,tx:(s.extra?'حصة إضافية – ':'حصة ')+(g?g.name:'')+' – '+fmtTime(s.time)+(g&&g.type==='individual'?' ('+dg(sessMinutes(s,g))+' دقيقة)':''),stt:stt,cls:cls,amt:ch?ch.amount:0,sg:1,note:isM?(s.extra?'سعر الحصة مش محدد':'ضمن الاشتراك'):''});
+    lines.push({d:s.date,o:1,tx:(s.extra?'حصة إضافية – ':'حصة ')+(g?g.name:'')+' – '+fmtTime(s.time)+(g&&g.type==='individual'?' ('+nMin(sessMinutes(s,g))+')':''),stt:stt,cls:cls,amt:ch?ch.amount:0,sg:1,note:isM?(s.extra?'سعر الحصة مش محدد':'ضمن الاشتراك'):''});
   });
   lines.sort(function(a,b){return a.d.localeCompare(b.d)||a.o-b.o});
   var bal=open;
@@ -3753,7 +3754,7 @@ function vSchedule(){
     return '<button type="button" class="'+(+ui.day===d?'on':'')+'" data-act="schedDay" data-d="'+d+'">'+DAYS[d]+(d===wd?' •':'')+'</button>';
   }).join('')+'</div>';
   var items=schedItems(ui.day);
-  h+='<div class="row mb12"><div class="sp"><h3 style="font-size:16px;font-weight:800">'+(isToday?'النهارده — ':'')+DAYS[ui.day]+'</h3><div class="xs muted">'+(items.length?dg(items.length)+' حصة في اليوم ده':'مفيش حصص')+'</div></div><button class="btn sm" data-act="addGroup">'+I('plus','sm')+' مجموعة</button></div>';
+  h+='<div class="row mb12"><div class="sp"><h3 style="font-size:16px;font-weight:800">'+(isToday?'النهارده — ':'')+DAYS[ui.day]+'</h3><div class="xs muted">'+(items.length?nSes(items.length)+' في اليوم ده':'مفيش حصص')+'</div></div><button class="btn sm" data-act="addGroup">'+I('plus','sm')+' مجموعة</button></div>';
   if(!items.length)return h+emptyBox('schedule','مفيش حصص في '+DAYS[ui.day],'ضيف ميعاد لمجموعة من شاشة المجموعات، وهيظهر هنا في الجدول.','<button class="btn pri" data-act="go" data-to="groups">المجموعات</button>');
   var nowMin=new Date().getHours()*60+new Date().getMinutes(),drawn=false;
   h+='<div class="cards">';
@@ -3791,7 +3792,7 @@ function openConflict(clash,time,dur){
   var free=schedFree(clash.day,time,dur,gfEdit||'');
   openModal('فيه تعارض في المواعيد',function(){
     var h='<div class="alert warn">'+I('clock','sm al-ic')+'<div class="sp"><b>'+DAYS[clash.day]+' الساعة '+fmtTime(time)+' متعارض مع:</b><ul style="margin:6px 0 0;padding-inline-start:18px">'+
-      clash.items.map(function(it){return '<li>'+esc(it.g.name)+' — '+fmtTime(it.time)+' لمدة '+dg(schedDur(it.g))+' دقيقة</li>'}).join('')+'</ul></div></div>';
+      clash.items.map(function(it){return '<li>'+esc(it.g.name)+' — '+fmtTime(it.time)+' لمدة '+nMin(schedDur(it.g))+'</li>'}).join('')+'</ul></div></div>';
     h+='<p class="small muted mb12">مش هينفع أحفظ والميعاد متعارض. أقرب وقت فاضي في '+DAYS[clash.day]+': <b>'+(free?fmtTime(free):'مفيش في اليوم ده')+'</b></p>';
     h+='<div class="grid2">'+(free?'<button class="btn pri" data-act="useFree" data-t="'+free+'">'+I('check','sm')+' خليه '+fmtTime(free)+'</button>':'')+
       '<button class="btn" data-act="closeModal">رجوع أعدّل</button></div>';
@@ -4130,7 +4131,7 @@ ACT.bPrice=function(){
       '<div class="field"><label for="bp_v">السعر الجديد (ج.م)</label><input id="bp_v" type="number" inputmode="decimal" min="0" placeholder="سعر المجموعة"></div>'+
       '<p class="xs muted mb8">سيب الخانة فاضية عشان الطلاب يرجعوا لسعر المجموعة. التغيير يسري من الشهر الجاي ومش بأثر رجعي على أي استحقاق مدفوع.</p>'+
       '<div class="sw"><b>طبّق السعر على مستحقات الشهر ده اللي لسه ما اتدفعتش</b><input type="checkbox" id="bp_apply"></div>'+
-      '<button class="btn pri block" data-act="bPriceGo">تطبيق على '+dg(ids.length)+' طالب</button>';
+      '<button class="btn pri block" data-act="bPriceGo">تطبيق على '+nStu(ids.length)+'</button>';
   },{static:true});
 };
 ACT.bPriceGo=function(){
@@ -4512,7 +4513,7 @@ function nativeSchedule(){
       var t=sessMs(u.s);if(!t)return;
       var at=t-rm*60000;if(at<=now)return;
       var g=gById(u.s.groupId);
-      out.push({id:++i,at:at,title:'حصة بعد '+dg(rm)+' دقيقة',body:(g?g.name:'')+' – '+fmtTime(u.s.time)});
+      out.push({id:++i,at:at,title:'حصة بعد '+nMin(rm),body:(g?g.name:'')+' – '+fmtTime(u.s.time)});
     });
     HessetiNative.scheduleReminders(JSON.stringify(out));
     return out.length;
@@ -4546,7 +4547,7 @@ function checkReminders(){
     var key=u.s.id+'_'+u.s.date;
     if(reminded[key])return;reminded[key]=1;
     var g=gById(u.s.groupId);
-    var msg=(u.diff>0?'بعد '+dg(u.diff)+' دقيقة: ':'دلوقتي: ')+g.name+' – '+fmtTime(u.s.time);
+    var msg=(u.diff>0?'بعد '+nMin(u.diff)+': ':'دلوقتي: ')+g.name+' – '+fmtTime(u.s.time);
     toast(msg,'warn');
     try{if('Notification' in window&&Notification.permission==='granted')new Notification('تذكير بالحصة',{body:msg})}catch(e){}
   });
