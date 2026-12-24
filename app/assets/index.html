@@ -1228,6 +1228,8 @@ button.li:active{background:var(--card-alt)}
 .sched-seg{overflow-x:auto;flex-wrap:nowrap}
 .sched-seg button{white-space:nowrap;flex:0 0 auto}
 .sched-row{padding:12px 14px}
+.sched-row.warn{border-color:var(--bad,#C0392B);box-shadow:inset 3px 0 0 var(--bad,#C0392B)}
+.sched-row.warn .sched-tm b{color:var(--bad,#C0392B)}
 .sched-tm{display:flex;flex-direction:column;align-items:center;min-width:58px;border-inline-end:1px solid var(--line-soft);padding-inline-end:10px;margin-inline-end:2px}
 .sched-tm b{font-size:15px;font-variant-numeric:tabular-nums}
 .sched-tm small{font-size:11px;color:var(--mute)}
@@ -1364,7 +1366,7 @@ body.tour-on main{padding-bottom:calc(var(--nav-h) + 88px + var(--tour-h,0px) + 
   padding:16px 16px 14px;box-shadow:0 18px 48px rgba(0,0,0,.35);border:1px solid var(--line-soft)}
 .tour-step{font-size:11.5px;font-weight:700;color:var(--mute);margin-bottom:6px}
 .tour-card h3{margin:0 0 6px;font-size:17px;font-weight:800}
-.tour-card p{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink2)}
+.tour-card p{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
 .tour-dots{display:flex;gap:5px;margin:12px 0 12px}
 .tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .tour-dots i.on{background:var(--pri);width:18px;border-radius:4px}
@@ -1373,29 +1375,29 @@ body.tour-on main{padding-bottom:calc(var(--nav-h) + 88px + var(--tour-h,0px) + 
 @media (max-width:340px){.tour-card{padding:13px}.tour-card h3{font-size:15.5px}.tour-card p{font-size:12.5px}}
 
 /* ========= 1.3.41: كشف الحساب — شكل ورقة بتتسلّم، مش جدول بيانات ========= */
-.doc{padding:20px 18px 22px}
+\.doc{padding:20px 18px 22px;max-width:100%;overflow-x:auto}
 .doc-h{align-items:flex-start;gap:10px;border-bottom:2px solid #0A6256;padding-bottom:10px;margin-bottom:14px}
-.doc h2{font-size:22px;letter-spacing:-.2px}
-.doc-meta{line-height:1.7}
+.doc h2{font-size:22px;letter-spacing:-.2px;overflow-wrap:anywhere}
+.doc-meta{line-height:1.7;min-width:0}
 .doc-box{background:#F7F5F0;border:1px solid #E3DED2;border-radius:10px;padding:10px 12px;gap:8px 14px;margin-bottom:12px}
-.doc-box .dl{font-size:10.5px;letter-spacing:.2px}
-.doc-box b{font-size:13.5px}
-.doc table{font-size:12.5px;margin-block:10px}
-.doc th,.doc td{border:0;border-bottom:1px solid #E3DED2;padding:8px 6px}
-.doc thead th{background:#0A6256;color:#fff;font-size:11px;font-weight:700;border-bottom:0;white-space:nowrap;letter-spacing:0;padding:9px 8px}
-.doc table.stmt td.dcol,.doc table.stmt th.dcol{text-align:center;width:34px;padding-inline:2px}
+.doc-box .dl{font-size:10.5px;letter-spacing:.2px;color:#5C544A}
+.doc-box b{font-size:13.5px;overflow-wrap:anywhere}
+.doc table{font-size:12.5px;margin-block:10px;width:100%;table-layout:auto}
+.doc th,.doc td{border:0;border-bottom:1px solid #E3DED2;padding:8px 6px;overflow-wrap:anywhere}
+.doc thead th{background:#0A6256;color:#fff;font-size:11px;font-weight:700;border-bottom:0;white-space:normal;letter-spacing:0;padding:9px 8px}
+.doc table.stmt td.dcol,.doc table.stmt th.dcol{text-align:center;min-width:34px;padding-inline:2px}
 .doc thead th:first-child{border-start-start-radius:8px}
 .doc thead th:last-child{border-start-end-radius:8px}
 .doc tbody tr:nth-child(even){background:#FAF8F4}
 .doc table.stmt td.n,.doc table.stmt th.n{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;white-space:nowrap}
 .doc table.stmt td.n{font-weight:700}
-.doc table.stmt td:first-child{color:#5C544A;font-size:11.5px;white-space:nowrap}
+.doc table.stmt td:first-child{color:#5C544A;font-size:11.5px;white-space:normal}
 .sum{margin-top:12px;display:flex;justify-content:flex-end}
-.sum table{border:1px solid #E3DED2;border-radius:10px;overflow:hidden;min-width:58%;background:#fff}
+.sum table{border:1px solid #E3DED2;border-radius:10px;overflow:hidden;min-width:58%;max-width:100%;background:#fff}
 .sum td{border-bottom:1px solid #EFEBE2;padding:9px 12px;font-size:12.5px}
 .sum tr:last-child td{border-bottom:0;background:#0A6256;color:#fff;font-weight:800;font-size:14px}
 .sum td.n{font-variant-numeric:tabular-nums;font-weight:700}
-@media (max-width:340px){
+@media (max-width:360px){
   .doc{padding:14px 12px 16px}
   .doc h2{font-size:19px}
   .doc table{font-size:11.5px}
@@ -3960,9 +3962,9 @@ ACT.shareStmt=function(){
 
 /* ========= 5) شاشة المجموعات ========= */
 /* ========= الجدول الأسبوعي ========= */
-function schedDur(g){return +(g&&(g.type==='individual'?g.defaultMinutes:g.duration))||60}
-function hmMin(t){var a=String(t||'0:0').split(':');return (+a[0]||0)*60+(+a[1]||0)}
-function minHM(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
+function schedDur(g){if(!g)return 60;var v=+(g.type==='individual'?g.defaultMinutes:g.duration);return v>0?v:60}
+function hmMin(t){var a=String(t||'0:0').split(':');var h=Math.max(0,Math.min(23,+a[0]||0));var m=Math.max(0,Math.min(59,+a[1]||0));return h*60+m;}
+function minHM(m){var x=Math.max(0,Math.min(24*60-1,+m||0));return pad(Math.floor(x/60))+':'+pad(x%60)}
 function schedItems(day){
   var out=[];
   S.groups.forEach(function(g){
@@ -3984,9 +3986,9 @@ function schedConflicts(day,time,dur,exceptId){
 }
 /* أقرب وقت فاضي في نفس اليوم — بيدفع الميعاد بعد نهاية آخر حصة متداخلة */
 function schedFree(day,time,dur,exceptId){
-  var d=+dur||60,s=hmMin(time),guard=0;
-  while(guard++<40){
-    var hit=null;
+  var d=+dur||60,s=hmMin(time),guard=0,hit=null;
+  while(guard++<200){
+    hit=null;
     schedItems(day).forEach(function(it){
       if(exceptId&&it.g.id===exceptId)return;
       if(s<it.end&&it.start<s+d&&(!hit||it.end>hit.end))hit=it;
@@ -3994,7 +3996,7 @@ function schedFree(day,time,dur,exceptId){
     if(!hit)break;
     s=hit.end;
   }
-  if(s+d>24*60)return '';
+  if(hit||s+d>24*60)return '';
   return minHM(s);
 }
 function vSchedule(){
@@ -4016,9 +4018,10 @@ function vSchedule(){
     }
     var n=enrollsOfGroup(it.g.id).length;
     var sNow=isToday?daySessions(today()).filter(function(x){return x.groupId===it.g.id})[0]:null;
-    h+='<div class="card sched-row" data-act="schedOpen" data-id="'+it.g.id+'">'+
+    var hasClash=schedConflicts(ui.day,it.time,schedDur(it.g),it.g.id).length>0;
+    h+='<div class="card sched-row'+(hasClash?' warn':'')+'" data-act="schedOpen" data-id="'+it.g.id+'">'+
       '<div class="row"><div class="sched-tm"><b>'+fmtTime(it.time)+'</b><small>'+dg(schedDur(it.g))+' د</small></div>'+
-      '<div class="sp"><b style="font-size:15px">'+esc(it.g.name)+'</b><div class="xs muted mt8">'+esc(placeLabel(it.g))+' · '+nStu(n)+'</div></div>'+
+      '<div class="sp"><b style="font-size:15px">'+esc(it.g.name)+'</b><div class="xs muted mt8">'+esc(placeLabel(it.g))+' · '+nStu(n)+(hasClash?' · تعارض':'')+'</div></div>'+
       (sNow?'<button class="btn pri sm" data-act="schedAttend" data-id="'+it.g.id+'">'+I('check','sm')+' حضور</button>':'<span class="badge">'+fmtTime(addMin(it.time,schedDur(it.g)))+'</span>')+
       '</div></div>';
   });
@@ -4207,12 +4210,12 @@ ACT.saveGroup=function(){
   var tm=v$('gf_time')||'16:00';
   /* 1.3.42: منع تعارض المواعيد — يوم + ساعة + مدة، واقتراح أقرب وقت فاضي */
   var durChk=indiv?dm:(+v$('gf_dur')||90);
-  var clash=null;
+  var clashes=[];
   days.forEach(function(d){
     var c=schedConflicts(d,tm,durChk,gfEdit||'');
-    if(c.length&&!clash)clash={day:d,items:c};
+    if(c.length)clashes.push({day:d,items:c});
   });
-  if(clash){openConflict(clash,tm,durChk);return}
+  if(clashes.length){openConflict(clashes[0],tm,durChk);return}
   var applyNow=$('#gf_applyNow')?$('#gf_applyNow').checked:false;
   var data={
     type:type,name:name,duration:indiv?dm:(+v$('gf_dur')||90),
@@ -4771,12 +4774,15 @@ function nativeSchedule(){
     if(!window.HessetiNative||!HessetiNative.scheduleReminders)return 0;
     var rm=+S.settings.remindMin;
     if(!rm){HessetiNative.scheduleReminders('[]');return 0}
-    var out=[],i=0,now=Date.now();
+    var out=[],now=Date.now();
     upcomingSessions().forEach(function(u){
       var t=sessMs(u.s);if(!t)return;
       var at=t-rm*60000;if(at<=now)return;
       var g=gById(u.s.groupId);
-      out.push({id:++i,at:at,title:'حصة بعد '+nMin(rm),body:(g?g.name:'')+' – '+fmtTime(u.s.time)});
+      var rawId=String(u.s.id||(u.s.groupId+'_'+u.s.date+'_'+u.s.time));
+      var hash=0;
+      for(var k=0;k<rawId.length;k++){hash=((hash<<5)-hash+rawId.charCodeAt(k))|0;}
+      out.push({id:Math.abs(hash)||1,at:at,title:'حصة بعد '+nMin(rm),body:(g?g.name:'')+' – '+fmtTime(u.s.time)});
     });
     HessetiNative.scheduleReminders(JSON.stringify(out));
     return out.length;
@@ -4806,16 +4812,21 @@ var reminded={};
 function checkReminders(){
   if(ui.locked||!S.license.activated||!S.license.onboarded)return;
   var rm=+S.settings.remindMin;if(!rm)return;
+  var activeKeys={};
   upcomingSessions().forEach(function(u){
     var key=u.s.id+'_'+u.s.date;
+    activeKeys[key]=1;
     if(reminded[key])return;reminded[key]=1;
     var g=gById(u.s.groupId);
-    var msg=(u.diff>0?'بعد '+nMin(u.diff)+': ':'دلوقتي: ')+g.name+' – '+fmtTime(u.s.time);
+    var gName=g&&g.name?g.name:'';
+    var msg=(u.diff>0?'بعد '+nMin(u.diff)+': ':'دلوقتي: ')+(gName?gName+' – ':'')+fmtTime(u.s.time);
     toast(msg,'warn');
     try{if('Notification' in window&&Notification.permission==='granted')new Notification('تذكير بالحصة',{body:msg})}catch(e){}
   });
+  Object.keys(reminded).forEach(function(k){if(!activeKeys[k])delete reminded[k];});
   var PR=payReminderState();
   if(PR&&!remindedPay[PR.key]){
+    remindedPay={};
     remindedPay[PR.key]=1;
     toast((PR.daysLeft>0?'باقي '+nDay(PR.daysLeft)+' على التحصيل: ':'التحصيل النهارده: ')+(PR.groups.length===1?('«'+PR.groups[0].g.name+'» عليهم '+money(PR.groups[0].D.due)+' · لسه '+notPaid(PR.groups[0].D.unpaid)):(nGrp(PR.groups.length)+' عليهم '+money(PR.due)+' · لسه '+notPaid(PR.unpaid))),'warn');
   }
@@ -4825,7 +4836,12 @@ function tick(){
     if(!blockedShown)showLicenseBlocked();
     return;
   }
-  if(blockedShown){location.reload();return;}
+  if(blockedShown){
+    blockedShown=false;
+    $('#gate').hidden=true;
+    $('#app').hidden=false;
+    render();
+  }
   monthlyRollCheck();
   checkReminders();
   if(Date.now()-lastSched>300000){lastSched=Date.now();nativeSchedule();}
@@ -4891,8 +4907,6 @@ function init(){
   setInterval(tick,30000);
   document.addEventListener('visibilitychange',function(){
     if(document.hidden)return;
-    if(!syncLicense()){if(!blockedShown)showLicenseBlocked();return}
-    if(blockedShown){location.reload();return}
     ensureMonthly(thisMonth());
     tick();
   });
