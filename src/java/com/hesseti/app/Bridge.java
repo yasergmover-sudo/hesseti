@@ -420,6 +420,17 @@ class Bridge {
         });
     }
 
+    /**
+     * 1.3.42: مشاركة مستند حقيقي — PDF أو صورة — من شيت المشاركة بتاع أندرويد.
+     * kind = "pdf" (الافتراضي) أو "png".
+     */
+    @JavascriptInterface
+    public void shareDoc(String html, String name, String kind) {
+        if (html == null || html.length() == 0) return;
+        boolean asPdf = kind == null || kind.length() == 0 || "pdf".equalsIgnoreCase(kind);
+        Sharer.share(act, html, name, asPdf);
+    }
+
     /** Saves an exported backup file where the user can find it again. */
     @JavascriptInterface
     public void saveFile(String name, String text) {

@@ -183,6 +183,31 @@ public class MainActivity extends Activity {
         return web;
     }
 
+    /**
+     * 1.3.42: طبقة مخفية فوق الواجهة — المستند بيتجهّز فيها (WebView شفاف ومعطّل) قبل
+     * ما يتحوّل PDF أو صورة للمشاركة، وبعدها بتتشال. معطّلة عشان ما تاخدش أي لمس.
+     */
+    void addOverlay(View v) {
+        addOverlay(v, -1);
+    }
+
+    /** نفس الحاجة بعرض محدّد بالبكسل — الـPDF بيترسم أعرض من الشاشة عشان يطلع A4 مضبوط. */
+    void addOverlay(View v, int widthPx) {
+        if (root == null || v == null) return;
+        try {
+            root.addView(v, new FrameLayout.LayoutParams(widthPx > 0 ? widthPx : -1, -1));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    void removeOverlay(View v) {
+        if (root == null || v == null) return;
+        try {
+            if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** The certificate this app was signed with. A repackaged APK does not match. */
     private static final String CERT_SHA256 = "f2fae54c9689a916109a30b21477b41548bed03fe7a2eb2d88b833f8fea3777c";
 
