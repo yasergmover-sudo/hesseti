@@ -1070,7 +1070,8 @@ button.li:active{background:var(--card-alt)}
 .sheet{
   background:var(--bg);
   width:100%;
-  max-width:660px;
+  max-width:min(660px,100%);
+  margin-inline:auto;
   max-height:92vh;
   border-radius:22px 22px 0 0;
   display:flex;
@@ -2556,11 +2557,14 @@ function rerenderModal(){var m=modals[modals.length-1];if(m)fillModal(m)}
 function closeModal(){
   var m=modals.pop();if(!m)return;
   m.el.remove();render();
+  if(!modals.length)tourHold=false;
   var u=modals[modals.length-1];if(u)fillModal(u);
   setTimeout(maybeTour,90);
 }
 function refreshAll(){render();modals.forEach(fillModal)}
 function confirmBox(msg,yes,label,danger,note){
+  tourHold=true;
+  try{tourHide()}catch(e){}
   var m=openModal('تأكيد',function(){
     return '<p style="margin-block:8px 10px;font-size:15px;line-height:1.6">'+msg+'</p>'+
       (note?'<p style="margin:0 0 16px;font-size:12.5px;line-height:1.5;font-weight:700;color:var(--bad)">'+note+'</p>':'<div style="height:8px"></div>')+
@@ -2650,7 +2654,7 @@ function tourRec(d,id){
   return d.map[id];
 }
 var tourCur=null;   /* {id,i} */
-var tourEl=null;
+var tourEl=null,tourHold=false;
 function tourDef(id){return TOURS.filter(function(t){return t.id===id})[0]||null}
 function tourPick(){
   var d=tourData();
@@ -2744,6 +2748,14 @@ function tourEnd(st){
   clearTour();
   setTimeout(maybeTour,320);
 }
+/* 1.3.45: لو فتح ديالوج تأكيد أو شيت فوق الشرح، الشرح يتخفّى بدل ما الطبقات تتراكب */
+function tourHide(){
+  if(!tourEl)return;
+  if(tourEl.parentNode)tourEl.parentNode.removeChild(tourEl);
+  tourEl=null;
+  try{document.body.classList.remove('tour-on')}catch(e){}
+  document.querySelectorAll('.tour-hi').forEach(function(x){x.classList.remove('tour-hi')});
+}
 function clearTour(){
   if(tourEl&&tourEl.parentNode)tourEl.parentNode.removeChild(tourEl);
   tourEl=null;
@@ -2776,6 +2788,7 @@ ACT.tourOffAll=function(){
 };
 function maybeTour(){
   try{
+    if(tourHold)return;
     if(ui.locked||!S.license.onboarded)return;
     if(tourCur){tourPaint();return}
     var t=tourPick();
@@ -4033,7 +4046,7 @@ function vSchedule(){
     return '<button type="button" class="'+(+ui.day===d?'on':'')+'" data-act="schedDay" data-d="'+d+'">'+DAYS[d]+(d===wd?' •':'')+'</button>';
   }).join('')+'</div>';
   var items=schedItems(ui.day);
-  h+='<div class="row mb12"><div class="sp"><h3 style="font-size:16px;font-weight:800">'+(isToday?'النهارده — ':'')+DAYS[ui.day]+'</h3><div class="xs muted">'+(items.length?nSes(items.length)+' في اليوم ده':'مفيش حصص')+'</div></div><button class="btn sm" data-act="addGroup">'+I('plus','sm')+' مجموعة</button></div>';
+  h+='<div class="row mb12"><div class="sp"><h3 style="font-size:16px;font-weight:800">'+(isToday?'النهارده — ':'')+DAYS[ui.day]+'</h3><div class="xs muted">'+(items.length?nSes(items.length)+' في اليوم ده':'')+'</div></div><button class="btn sm" data-act="addGroup">'+I('plus','sm')+' مجموعة</button></div>';
   if(!items.length)return h+emptyBox('schedule','مفيش حصص في '+DAYS[ui.day],'ضيف ميعاد لمجموعة من شاشة المجموعات، وهيظهر هنا في الجدول.','<button class="btn pri" data-act="go" data-to="groups">المجموعات</button>');
   var nowMin=new Date().getHours()*60+new Date().getMinutes(),drawn=false;
   h+='<div class="cards">';
