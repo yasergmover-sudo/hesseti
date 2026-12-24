@@ -181,12 +181,19 @@ class Store {
             out = null;
             if (this.file.exists()) { this.bak.delete(); this.file.renameTo(this.bak); }
             if (!tmp.renameTo(this.file)) {
-                if (!copy(tmp, this.file)) { return false; }
+                if (!copy(tmp, this.file)) {
+                    /* 1.3.47: النسخ فشل → امسح الملف الناقص ورجّع النسخة القديمة مهما كان الحال */
+                    this.file.delete();
+                    if (this.bak.exists()) { this.bak.renameTo(this.file); }
+                    return false;
+                }
                 tmp.delete();
             }
             return true;
         } catch (Exception e) {
             if (out != null) { try { out.close(); } catch (Exception e2) {} }
+            /* 1.3.47: أي استثناء بعد ترحيل الملف للنسخة الاحتياطية = رجّعها مكانها */
+            try { if (!this.file.exists() && this.bak.exists()) { this.bak.renameTo(this.file); } } catch (Exception e3) {}
             return false;
         }
     }
