@@ -1550,6 +1550,7 @@ var P={
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   chat:'<path d="M4 5.5h16v10.5H9.2L4 20V5.5z"/>',
   print:'<path d="M7 9V3.5h10V9M7 17H4v-6.5h16V17h-3"/><rect x="7" y="14" width="10" height="6.5"/>',
+  share:'<circle cx="17.5" cy="5.8" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.9 10.7l6.2-3.5M8.9 13.3l6.2 3.5"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
   edit:'<path d="M4 20h4l11-11-4-4L4 16v4zM13.5 6.5l4 4"/>',
   back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -3505,15 +3506,51 @@ function receiptHTML(p){
     '<div class="foot">تم الاستلام بواسطة: '+esc(S.settings.teacher||'المدرس')+' · صدر بواسطة تطبيق حصّتي</div></div>';
 }
 function printDoc(html){$('#printArea').innerHTML=html;try{window.print()}catch(e){toast('الطباعة مش متاحة هنا','bad')}}
+
+/* ========= مشاركة المستندات (PDF / صورة) =========
+   المستند بيتغلف بصفحة كاملة فيها نفس ستايل التطبيق، والتطبيق بيحوله ملف
+   ويفتح شيت المشاركة بتاع أندرويد. مفيش أي رقم واتساب في السكة. */
+function docShareHTML(inner){
+  var css='',sts=document.querySelectorAll('style');
+  for(var i=0;i<sts.length;i++)css+=sts[i].textContent+'\n';
+  return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+    +'<style>'+css+'</style>'
+    +'<style>html body{margin:0;padding:12px 10px;background:#FFFFFF!important;color:#000000!important;'
+    +'-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'#app,#modalRoot,#toasts,#gate,#lock,#printArea{display:none!important}'
+    +'.doc{border:0!important;border-radius:0!important;padding:0!important}</style>'
+    +'</head><body>'+inner+'</body></html>';
+}
+var __share={html:'',base:''};
+function shareDocFile(html,base,kind){
+  if(!(window.HessetiNative&&HessetiNative.shareDoc)){toast('المشاركة بتشتغل في التطبيق بس','bad');return}
+  try{HessetiNative.shareDoc(docShareHTML(html),base,kind||'pdf')}catch(e){toast('مش عارف أشارك المستند','bad')}
+}
+function openShareSheet(html,base,what){
+  __share={html:html,base:base};
+  openModal('مشاركة '+(what||'المستند'),function(){
+    return '<p class="small muted mb12">'+esc(what||'المستند')+' بيتجهّز جوه التطبيق، وبعدها تختار تبعته فين — واتساب، تلجرام، درايف، أو أي تطبيق تاني.</p>'
+      +'<div class="grid2"><button class="btn pri" data-act="shareAs" data-k="pdf">'+I('share','sm')+' PDF</button>'
+      +'<button class="btn" data-act="shareAs" data-k="png">'+I('share','sm')+' صورة</button></div>'
+      +'<p class="xs muted mt12">الـPDF أنسب للطباعة والأرشيف، والصورة أنسب لو هتبعتها في واتساب.</p>';
+  });
+}
+ACT.shareAs=function(el){shareDocFile(__share.html,__share.base,el.getAttribute('data-k'))};
 ACT.receipt=function(el){openReceipt(el.getAttribute('data-id'))};
 function openReceipt(pid){
   openModal('إيصال استلام',function(){
     var p=S.payments.filter(function(x){return x.id===pid})[0];
     if(!p)return '<p class="muted">مش موجود</p>';
-    return receiptHTML(p)+'<div class="grid2 mt12"><button class="btn pri" data-act="printReceipt" data-id="'+pid+'">'+I('print','sm')+' طباعة / PDF</button><button class="btn wa" data-act="waReceipt" data-id="'+pid+'">'+I('chat','sm')+' واتساب</button></div>';
+    return receiptHTML(p)+'<div class="grid2 mt12"><button class="btn pri" data-act="printReceipt" data-id="'+pid+'">'+I('print','sm')+' طباعة / PDF</button><button class="btn" data-act="shareReceipt" data-id="'+pid+'">'+I('share','sm')+' مشاركة</button></div><button class="btn wa block mt8" data-act="waReceipt" data-id="'+pid+'">'+I('chat','sm')+' واتساب (نص)</button>';
   },{wide:true});
 }
 ACT.printReceipt=function(el){var id=el.getAttribute('data-id');var p=S.payments.filter(function(x){return x.id===id})[0];if(p)printDoc(receiptHTML(p))};
+ACT.shareReceipt=function(el){
+  var id=el.getAttribute('data-id'),p=S.payments.filter(function(x){return x.id===id})[0];if(!p)return;
+  var st=stById(p.studentId);
+  openShareSheet(receiptHTML(p),'إيصال-'+(st?st.name:'')+'-'+dg(p.receipt),'الإيصال');
+};
 ACT.waReceipt=function(el){
   var id=el.getAttribute('data-id');var p=S.payments.filter(function(x){return x.id===id})[0];if(!p)return;
   var st=stById(p.studentId),gd=guardOf(p.studentId),L=ledger(st.id);
@@ -3540,7 +3577,7 @@ function vReports(){
     '<div class="stat acc"><span>المصروف</span><b>'+money(R.expenses)+'</b></div>'+
   '</div>';
 
-  h+='<button class="btn block mb12" data-act="printMonth">'+I('print','sm')+' طباعة تقرير الشهر (A4)</button>';
+  h+='<div class="grid2 mb12"><button class="btn pri" data-act="printMonth">'+I('print','sm')+' طباعة (A4)</button><button class="btn" data-act="shareMonth">'+I('share','sm')+' مشاركة</button></div>';
 
   var anySess=S.sessions.some(function(x){return String(x.date||'').slice(0,7)===m});
   if(!anySess&&S.groups.length){
@@ -3563,11 +3600,13 @@ function vReports(){
   return h;
 }
 ACT.rmNav=function(el){ui.rm=monthAdd(ui.rm,+el.getAttribute('data-d'));render()};
-ACT.printMonth=function(){
-  var m=ui.rm,R=monthReport(m);
+function monthReportHTML(m){
+  var R=monthReport(m);
   var rows=S.groups.map(function(g){var A=groupAtt(g.id,m);return '<tr><td>'+esc(g.name)+'</td><td class="n">'+dg(A.sessions)+'</td><td class="n">'+dg(A.p)+'</td><td class="n">'+dg(A.a)+'</td><td class="n">'+dg((A.cxs||0)+(A.x||0))+'</td><td class="n">'+(A.rate==null?'—':dg(A.rate)+'٪')+'</td></tr>'}).join('');
-  printDoc('<div class="doc">'+docHeaderHTML('تقرير شهر '+fmtMonth(m),'طُبع في '+fmtDate(today()))+'<table><tr><th>البند</th><th class="n">المبلغ</th></tr><tr><td>المتوقع</td><td class="n">'+money(R.expected)+'</td></tr><tr><td>المحصّل</td><td class="n">'+money(R.collected)+'</td></tr><tr><td>غير محصّل من الشهر</td><td class="n">'+money(R.overdue)+'</td></tr><tr><td>المصروف</td><td class="n">'+money(R.expenses)+'</td></tr><tr class="tot"><td>الصافي</td><td class="n">'+money(R.net)+'</td></tr></table><h3>حضور المجموعات</h3><table><tr><th>المجموعة</th><th class="n">الحصص</th><th class="n">حضور</th><th class="n">غياب</th><th class="n">ملغية</th><th class="n">النسبة</th></tr>'+rows+'</table><div class="foot">صدر بواسطة تطبيق حصّتي</div></div>');
-};
+  return '<div class="doc">'+docHeaderHTML('تقرير شهر '+fmtMonth(m),'طُبع في '+fmtDate(today()))+'<table><tr><th>البند</th><th class="n">المبلغ</th></tr><tr><td>المتوقع</td><td class="n">'+money(R.expected)+'</td></tr><tr><td>المحصّل</td><td class="n">'+money(R.collected)+'</td></tr><tr><td>غير محصّل من الشهر</td><td class="n">'+money(R.overdue)+'</td></tr><tr><td>المصروف</td><td class="n">'+money(R.expenses)+'</td></tr><tr class="tot"><td>الصافي</td><td class="n">'+money(R.net)+'</td></tr></table><h3>حضور المجموعات</h3><table><tr><th>المجموعة</th><th class="n">الحصص</th><th class="n">حضور</th><th class="n">غياب</th><th class="n">ملغية</th><th class="n">النسبة</th></tr>'+rows+'</table><div class="foot">صدر بواسطة تطبيق حصّتي</div></div>';
+}
+ACT.printMonth=function(){printDoc(monthReportHTML(ui.rm))};
+ACT.shareMonth=function(){openShareSheet(monthReportHTML(ui.rm),'تقرير-شهر-'+ui.rm,'تقرير الشهر')};
 function stmtData(sid,from,to){
   var st=stById(sid),lines=[],open=0;
   S.charges.forEach(function(c){
@@ -3634,7 +3673,7 @@ var stm={sid:'',m:'',all:false};
 function openStmt(sid){
   stm={sid:sid,m:ui.rm,all:false};
   openModal('كشف حساب',function(){
-    return '<div class="monthnav"><button class="ib" data-act="stmNav" data-d="-1" aria-label="الشهر السابق">'+I('back','sm')+'</button><b>'+(stm.all?'كل المدة':fmtMonth(stm.m))+'</b><button class="ib" data-act="stmNav" data-d="1" aria-label="الشهر التالي" style="transform:scaleX(-1)">'+I('back','sm')+'</button></div><div class="row mb12"><button class="chip '+(stm.all?'on':'')+'" data-act="stmAll">عرض كل المدة</button></div>'+stmtHTML(stm.sid,stm.m,stm.all)+'<div class="grid2 mt12"><button class="btn pri" data-act="printStmt">'+I('print','sm')+' طباعة / PDF</button><button class="btn wa" data-act="waStmt">'+I('chat','sm')+' واتساب</button></div>';
+    return '<div class="monthnav"><button class="ib" data-act="stmNav" data-d="-1" aria-label="الشهر السابق">'+I('back','sm')+'</button><b>'+(stm.all?'كل المدة':fmtMonth(stm.m))+'</b><button class="ib" data-act="stmNav" data-d="1" aria-label="الشهر التالي" style="transform:scaleX(-1)">'+I('back','sm')+'</button></div><div class="row mb12"><button class="chip '+(stm.all?'on':'')+'" data-act="stmAll">عرض كل المدة</button></div>'+stmtHTML(stm.sid,stm.m,stm.all)+'<div class="grid2 mt12"><button class="btn pri" data-act="printStmt">'+I('print','sm')+' طباعة / PDF</button><button class="btn" data-act="shareStmt">'+I('share','sm')+' مشاركة</button></div>';
   },{wide:true,tight:true});
 }
 /* آخر شهر فيه حصص مسجّلة (للتنقل السريع من شاشة التقارير) */
@@ -3648,10 +3687,10 @@ ACT.goMonth=function(el){ui.rm=el.getAttribute('data-m');render()};
 ACT.stmNav=function(el){stm.all=false;stm.m=monthAdd(stm.m,+el.getAttribute('data-d'));rerenderModal()};
 ACT.stmAll=function(){stm.all=!stm.all;rerenderModal()};
 ACT.printStmt=function(){printDoc(stmtHTML(stm.sid,stm.m,stm.all))};
-ACT.waStmt=function(){
-  var st=stById(stm.sid),gd=guardOf(stm.sid),L=ledger(st.id);
-  var D=stmtData(st.id,stm.all?'0000-00-00':stm.m+'-01',stm.all?'9999-99-99':monthEnd(stm.m));
-  openWA(gd?gd.phone:'','السلام عليكم '+(gd&&gd.name?'أ. '+gd.name:'ولي الأمر الكريم')+'،\nكشف حساب الطالب/الطالبة '+st.name+' ('+(stm.all?'كل المدة':fmtMonth(stm.m))+'):\nحضر: '+nSes(D.pc)+'\nغياب محسوب: '+dg(D.ac)+' | غياب مش محسوب: '+dg(D.af)+'\nالمستحق: '+money(D.charges)+'\nالمدفوع: '+money(D.payments)+'\n'+(L.due>0?'إجمالي المتأخر حاليًا: '+money(L.due):'الحساب مسدّد بالكامل')+msgSign());
+ACT.shareStmt=function(){
+  var st=stById(stm.sid);if(!st){toast('اختار الطالب الأول','warn');return}
+  openShareSheet(stmtHTML(stm.sid,stm.m,stm.all),
+    'كشف-حساب-'+st.name+'-'+(stm.all?'كل-المدة':stm.m),'كشف الحساب');
 };
 
 /* ========= 5) شاشة المجموعات ========= */
