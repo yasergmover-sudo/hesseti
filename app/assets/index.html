@@ -1366,7 +1366,8 @@ body.tour-on main{padding-bottom:calc(var(--nav-h) + 88px + var(--tour-h,0px) + 
 .doc-box b{font-size:13.5px}
 .doc table{font-size:12.5px;margin-block:10px}
 .doc th,.doc td{border:0;border-bottom:1px solid #E3DED2;padding:8px 6px}
-.doc thead th{background:#0A6256;color:#fff;font-size:11.5px;font-weight:700;border-bottom:0;white-space:nowrap}
+.doc thead th{background:#0A6256;color:#fff;font-size:11px;font-weight:700;border-bottom:0;white-space:nowrap;letter-spacing:0;padding:9px 8px}
+.doc table.stmt td.dcol,.doc table.stmt th.dcol{text-align:center;width:34px;padding-inline:2px}
 .doc thead th:first-child{border-start-start-radius:8px}
 .doc thead th:last-child{border-start-end-radius:8px}
 .doc tbody tr:nth-child(even){background:#FAF8F4}
@@ -3618,7 +3619,7 @@ function stmtHTML(sid,m,all){
   h+='<table class="stmt"><colgroup><col><col style="width:38%"><col><col><col></colgroup><thead><tr><th>التاريخ</th><th>البيان</th><th>الحالة</th><th class="n">المبلغ</th><th class="n">الرصيد</th></tr></thead><tbody>';
   if(!all)h+='<tr><td colspan="4">رصيد سابق (قبل '+fmtDate(from)+')</td><td class="n">'+money(D.open)+'</td></tr>';
   if(!D.lines.length)h+='<tr><td colspan="5" style="text-align:center;color:#666">مفيش حركات في الفترة دي</td></tr>';
-  D.lines.forEach(function(l){h+='<tr><td>'+(all?fmtDate(l.d):fmtDMS(l.d))+'</td><td>'+esc(l.tx)+'</td><td class="'+(l.cls||'')+'">'+esc(l.stt)+'</td><td class="n"><span class="nw"'+(l.sg<0?' dir="ltr"':'')+'>'+(l.sg<0&&l.amt?'−':'')+(l.amt?money(l.amt):(l.note||'—'))+'</span></td><td class="n"><span class="nw">'+money(l.bal)+'</span></td></tr>'});
+  D.lines.forEach(function(l){h+='<tr><td class="dcol">'+(all?fmtDate(l.d):String(+String(l.d).slice(8,10)))+'</td><td>'+esc(l.tx)+'</td><td class="'+(l.cls||'')+'">'+esc(l.stt)+'</td><td class="n"><span class="nw"'+(l.sg<0?' dir="ltr"':'')+'>'+(l.sg<0&&l.amt?'−':'')+(l.amt?money(l.amt):(l.note||'—'))+'</span></td><td class="n"><span class="nw">'+money(l.bal)+'</span></td></tr>'});
   h+='</tbody></table><div class="sum"><table>'+((!all&&Math.abs(D.open)>0.001)?('<tr><td>رصيد سابق</td><td class="n">'+money(D.open)+'</td></tr>'):'')+'<tr><td>إجمالي المستحق</td><td class="n">'+money(D.charges)+'</td></tr><tr><td>إجمالي المدفوع</td><td class="n">'+money(D.payments)+'</td></tr><tr class="tot"><td>'+(D.close<0?'رصيد مقدّم':'المتبقي المستحق')+'</td><td class="n">'+money(Math.abs(D.close))+'</td></tr></table></div>';
   var attBits=['الحضور: '+nSes(D.pc)];
   if(D.ac)attBits.push('غياب محسوب: '+dg(D.ac));
