@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
     }
 
     /** The certificate this app was signed with. A repackaged APK does not match. */
-    private static final String CERT_SHA256 = "f2fae54c9689a916109a30b21477b41548bed03fe7a2eb2d88b833f8fea3777c";
+    private static final String CERT_SHA256 = "3817e0d261d8160109a17ce8f3c0120ee9b8d950c52d940645528319ac353756";
 
     /** True when the running APK carries the release signature. Fails open on any doubt. */
     boolean signedByUs() {
