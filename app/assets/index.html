@@ -1620,7 +1620,7 @@ window.print=function(){
 /* ========= التخزين المحلي (blob JSON واحد hesseti_v1) ========= */
 var KEY='hesseti_v1';
 var BKEY='hesseti_backups_v1';
-var S=null,storeOK=false,mem={};
+var S=null,storeOK=false,mem={},wrWarned=false;
 
 function nativeStore(){try{return (window.HessetiNative&&HessetiNative.storeGet)?HessetiNative:null}catch(e){return null}}
 function testStore(){
@@ -1631,7 +1631,7 @@ function wr(k,v){
   var ok=false,N=nativeStore();
   if(N){try{ok=(N.storeSet(k,String(v))===true)}catch(e){}}
   try{if(storeOK){localStorage.setItem(k,v);if(!N)ok=true}}catch(e){}
-  if(!ok){mem[k]=v;try{toast('مش عارف أحفظ البيانات على الجهاز','bad')}catch(e){}}
+  if(!ok){mem[k]=v;if(!wrWarned){wrWarned=true;try{toast('مش عارف أحفظ البيانات على الجهاز','bad')}catch(e){}}}
   return ok;
 }
 function save(){wr(KEY,JSON.stringify(S))}

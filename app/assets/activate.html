@@ -187,7 +187,9 @@
       $('go').disabled = true;
       setTimeout(function(){ try { HessetiNative.openApp(); } catch(e) {} }, 850);
     } else {
-      show($('msg'), REASONS[res.reason] || REASONS.format, 'bad');
+      $('go').disabled = true;
+      setTimeout(function(){ $('go').disabled = false; }, 2000);
+      show($('msg'), (Object.prototype.hasOwnProperty.call(REASONS, res.reason) ? REASONS[res.reason] : REASONS.format), 'bad');
     }
   }
   $('go').addEventListener('click', doActivate);
@@ -198,7 +200,7 @@
     var kv = p.split('=');
     if (kv[0] === 'reason') reason = decodeURIComponent(kv[1] || '');
   });
-  if (reason && reason !== 'none' && AT_LOAD[reason]) {
+  if (reason && Object.prototype.hasOwnProperty.call(AT_LOAD, reason)) {
     show($('topmsg'), AT_LOAD[reason], 'warn');
   }
 })();
