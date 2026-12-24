@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
@@ -63,15 +63,19 @@ public class MainActivity extends Activity {
                     o.put("error", "device");
                     return o.toString();
                 }
+                if (days <= 0 || days > 365) {
+                    o.put("ok", false);
+                    o.put("error", "days");
+                    return o.toString();
+                }
                 long now = System.currentTimeMillis();
                 String code = License.issue(norm, days, now, rnd);
                 License.Result check = License.verify(code, norm, now, 0);
-                boolean lifetime = days <= 0;
                 o.put("ok", check.ok);
                 o.put("code", code);
-                o.put("lifetime", lifetime);
-                o.put("until", lifetime ? "" : iso(check.expiryDay));
-                o.put("days", lifetime ? -1 : check.expiryDay - License.localDay(now));
+                o.put("lifetime", false);
+                o.put("until", iso(check.expiryDay));
+                o.put("days", check.expiryDay - License.localDay(now));
                 if (!check.ok) o.put("error", check.reason);
                 return o.toString();
             } catch (Exception e) {
