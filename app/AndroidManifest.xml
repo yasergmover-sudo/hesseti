@@ -31,6 +31,13 @@
             </intent-filter>
         </activity>
 
+        <!-- 1.3.42: بيوصّل ملف المشاركة (PDF/صورة) للتطبيق اللي المستخدم بيختاره -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.hesseti.app.share"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
+
         <receiver android:name=".ReminderReceiver" android:exported="false"/>
 
         <receiver android:name=".BootReceiver" android:exported="false">
