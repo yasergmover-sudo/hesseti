@@ -21,21 +21,20 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * The real home of the app data. The web UI keeps using its own storage calls, but
- * everything lands here first: one JSON file inside the app's private folder, so the
- * data survives the system clearing WebView storage or the user clearing the cache.
- *
- * Every write is all-or-nothing: the new content goes to a .tmp file, is flushed to
- * the disk, and only then renamed over the real file. The previous file stays beside
- * it as .bak, and is read when the main file is missing, empty or unreadable.
+ * The real home of the app data: one JSON file in the app's private folder.
+ * There is exactly one instance per process, so no writer can overwrite another with stale data.
  */
 class Store {
-    /* 1.3.15: الملف على القرص مشفّر AES-GCM بمفتاح جوه Android Keystore
-       (المفتاح نفسه مش بيتقرأ ولا يتصدّر من الجهاز). الملفات القديمة
-       غير المشفّرة بتتقرأ عادي وبتتشفّر أول ما تتكتب. */
     private static final String KS = "AndroidKeyStore";
     private static final String ALIAS = "hesseti_store_v1";
     private static final String MAGIC = "HSD1";
+
+    private static Store instance;
+
+    static synchronized Store of(Context c) {
+        if (instance == null) instance = new Store(c.getApplicationContext());
+        return instance;
+    }
 
     private SecretKey storeKey() {
         try {
@@ -97,7 +96,7 @@ class Store {
     private final File bak;
     private final Map<String, String> map = new HashMap<String, String>();
 
-    Store(Context context) {
+    private Store(Context context) {
         File dir = context.getFilesDir();
         if (dir != null && !dir.exists()) { dir.mkdirs(); }
         this.file = new File(dir, "hesseti-data.json");
@@ -106,7 +105,16 @@ class Store {
     }
 
     private synchronized void load() {
-        if (!readInto(this.file)) { readInto(this.bak); }
+        if (readInto(this.file)) return;
+        quarantine(this.file);
+        if (readInto(this.bak)) return;
+        quarantine(this.bak);
+    }
+
+    private void quarantine(File f) {
+        if (f.exists() && f.length() > 0) {
+            f.renameTo(new File(f.getAbsolutePath() + ".unreadable-" + System.currentTimeMillis()));
+        }
     }
 
     private boolean readInto(File f) {
@@ -123,11 +131,13 @@ class Store {
             s = open(s);
             if (s == null || s.trim().length() == 0) { return false; }
             JSONObject o = new JSONObject(s);
+            Map<String, String> read = new HashMap<String, String>();
             Iterator<String> it = o.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                this.map.put(k, o.getString(k));
+                read.put(k, o.getString(k));
             }
+            this.map.putAll(read);
             return true;
         } catch (Exception e) {
             return false;
@@ -141,18 +151,23 @@ class Store {
         return this.map.get(str);
     }
 
-    synchronized void put(String str, String str2) {
-        if (str == null) { return; }
-        if (str2 == null) {
-            if (this.map.remove(str) == null) { return; }
+    /** @return false when the value could not be written to disk. */
+    synchronized boolean put(String key, String value) {
+        if (key == null) { return false; }
+        String old = this.map.get(key);
+        if (value == null) {
+            if (old == null) { return true; }
+            this.map.remove(key);
         } else {
-            if (str2.equals(this.map.get(str))) { return; }
-            this.map.put(str, str2);
+            if (value.equals(old)) { return true; }
+            this.map.put(key, value);
         }
-        flush();
+        if (flush()) { return true; }
+        if (old == null) { this.map.remove(key); } else { this.map.put(key, old); }
+        return false;
     }
 
-    private synchronized void flush() {
+    private synchronized boolean flush() {
         File tmp = new File(this.file.getAbsolutePath() + ".tmp");
         FileOutputStream out = null;
         try {
@@ -161,17 +176,22 @@ class Store {
             out = new FileOutputStream(tmp);
             out.write(seal(o.toString()).getBytes("UTF-8"));
             out.flush();
-            try { out.getFD().sync(); } catch (Exception e) {}
+            out.getFD().sync();
             out.close();
             out = null;
             if (this.file.exists()) { this.bak.delete(); this.file.renameTo(this.bak); }
-            if (!tmp.renameTo(this.file)) { copy(tmp, this.file); tmp.delete(); }
+            if (!tmp.renameTo(this.file)) {
+                if (!copy(tmp, this.file)) { return false; }
+                tmp.delete();
+            }
+            return true;
         } catch (Exception e) {
             if (out != null) { try { out.close(); } catch (Exception e2) {} }
+            return false;
         }
     }
 
-    private static void copy(File from, File to) {
+    private static boolean copy(File from, File to) {
         FileInputStream in = null;
         FileOutputStream out = null;
         try {
@@ -181,7 +201,10 @@ class Store {
             int n;
             while ((n = in.read(b)) > 0) { out.write(b, 0, n); }
             out.flush();
+            out.getFD().sync();
+            return true;
         } catch (Exception e) {
+            return false;
         } finally {
             if (in != null) { try { in.close(); } catch (Exception e) {} }
             if (out != null) { try { out.close(); } catch (Exception e) {} }

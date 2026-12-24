@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        store = new Store(this);
+        store = Store.of(this);
         bridge = new Bridge(this, store);
         Notif.ensureChannel(this);
         Reminders.rescheduleAll(this);

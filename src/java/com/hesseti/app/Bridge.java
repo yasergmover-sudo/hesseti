@@ -81,16 +81,10 @@ class Bridge {
     public String testNotif(int seconds) {
         try {
             long at = System.currentTimeMillis() + Math.max(1, seconds) * 1000L;
-            JSONArray a = new JSONArray();
-            JSONObject o = new JSONObject();
-            o.put("id", 900001);
-            o.put("at", at);
-            o.put("title", "حصّتي — تجربة إشعار");
-            o.put("body", "لو وصلك ده، الإشعارات شغالة على الموبايل ده.");
-            a.put(o);
-            int n = Reminders.schedule(act, a.toString());
+            boolean set = Reminders.scheduleOnce(act, 900001, at, "حصّتي — تجربة إشعار",
+                    "لو وصلك ده، الإشعارات شغالة على الموبايل ده.");
             boolean now = Notif.show(act, "حصّتي", "الإشعارات شغالة ✓");
-            return "{\"ok\":" + (n > 0 || now) + ",\"allowed\":" + Notif.allowed(act) + ",\"seconds\":" + seconds + "}";
+            return "{\"ok\":" + (set || now) + ",\"allowed\":" + Notif.allowed(act) + ",\"seconds\":" + seconds + "}";
         } catch (Throwable t) {
             return "{\"ok\":false}";
         }
@@ -104,8 +98,11 @@ class Bridge {
     }
 
     @JavascriptInterface
-    public void storeSet(String key, String value) {
-        store.put(key, value);
+    public boolean storeSet(String key, String value) {
+        if (key == null || key.startsWith("lic.") || key.startsWith("notif.") || Reminders.KEY.equals(key)) {
+            return false;
+        }
+        return store.put(key, value);
     }
 
     // ------------------------------------------------------------- licence
