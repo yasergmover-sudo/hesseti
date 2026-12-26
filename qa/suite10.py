@@ -53,7 +53,7 @@ r=js(b,"""(function(){var T=window.__t,S=T.getS();
  S.groups.forEach(function(g){if(g.type!=='individual'){g.payDay=1;g.payRemindDays=0}});
  T.closeModal();T.ui.tab='today';T.render();
  var t=document.body.innerText;
- return JSON.stringify({card:t.indexOf('متأخرات حصص النهارده')>=0,
+ return JSON.stringify({card:t.indexOf('متأخرات طلبة النهارده')>=0,
    banner:t.indexOf('تحصيل الشهر متأخر')>=0||t.indexOf('تحصيل المجموعة متأخر')>=0,
    groupsWord:/مجموعات|المجموعة دي/.test(t)});})()""")
 time.sleep(0.4)
