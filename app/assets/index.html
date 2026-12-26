@@ -1151,6 +1151,7 @@ button.li:active{background:var(--card-alt)}
 }
 
 /* ========= التنبيهات المنبثقة (Toasts) ========= */
+#toasts.up{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
 #toasts{
   position:fixed;
   z-index:95;
@@ -1821,6 +1822,7 @@ function defSettings(){
 function emptyState(){
   return {
     v:1,
+    setv:1,
     license:{deviceId:'',activated:false,code:'',activatedAt:'',onboarded:false},
     tour:{done:false},
     settings:defSettings(),
@@ -1851,6 +1853,9 @@ function migrate(o){
     e[k]=Array.isArray(o[k])?o[k]:[];
   }
   e.settings=ext(defSettings(),o.settings||{});
+  /* 1.3.49: نسخة قديمة (مفيش معاها setv) — payRemind المخزّن false معناه «ما اختارش»، مش «قافله» */
+  if(o.setv===undefined||o.setv===null){e.settings.payRemind=true;e.setv=1}
+  else e.setv=o.setv;
   e.license=ext(e.license,o.license||{});
   e.tour=ext(e.tour,o.tour||{});
   e.counters=ext({receipt:1000},o.counters||{});
@@ -2324,6 +2329,17 @@ function extraSessionPrice(g,s,en){
   if(n<1)return 0;
   return r2(Math.round(monthly/n));
 }
+function makeupBaseCharged(g,s,stId){
+  if(!s.mkFor)return false;
+  var r0=attRec(s.mkFor,stId);
+  if(!r0)return false;
+  return r0.status==='p'||absenceCharged(g,r0);
+}
+function makeupFree(s,g){
+  if(!s||s.kind!=='makeup')return false;
+  if(g.type!=='individual'&&g.priceMode==='month')return true;
+  return makeupBaseCharged(g,s,s.mkStudent);
+}
 function syncCharge(s,st){
   var g=gById(s.groupId);if(!g||!st)return;
   var cid='c_'+s.id+'_'+st.id;
@@ -2343,8 +2359,12 @@ function syncCharge(s,st){
   if(rec&&monthly&&s.extra){
     counted=(rec.status==='p')||absenceCharged(g,rec);
   }
-  /* 1.3.47: الحصة التعويضية مجانية لصاحبها بس — باقي المجموعة بيتحسبوا عادي */
-  if(s.kind==='makeup')counted=(s.mkStudent&&s.mkStudent===st.id)?false:counted;
+  /* 1.3.49: التعويضية مجانية لصاحبها بس، وكمان بس لو الحصة اللي بيتعوّض عنها كانت متحسبة.
+     في مجموعة بالشهر الاشتراك مغطّي الحصة، فالتعويضية مجانية. في بالحصة: لو الغياب ما اتحسبش
+     (إخطار كافي) فالتعويضية بتتحسب — عشان ما يدرّسش وياخد صفر. */
+  if(s.kind==='makeup'&&s.mkStudent&&s.mkStudent===st.id){
+    if(monthly||makeupBaseCharged(g,s,st.id))counted=false;
+  }
   if(s.status==='cancelled')counted=false;
   if(!counted){
     if(idx>=0)S.charges.splice(idx,1);
@@ -2749,20 +2769,32 @@ var TITLES={today:'النهارده',schedule:'الجدول',students:'الطل�
 var ACT={},CHG={},INP={},POST={};
 var modals=[];
 
+function pushToast(t){
+  var box=$('#toasts');if(!box)return;
+  var kids=box.children;
+  while(kids.length>=2){
+    var victim=null;
+    for(var i=0;i<kids.length;i++){if(!kids[i].querySelector('button')){victim=kids[i];break}}
+    if(!victim)break;
+    box.removeChild(victim);
+  }
+  box.appendChild(t);
+  if(modals.length)box.classList.add('up');else box.classList.remove('up');
+}
 function toastUndo(msg,fn){
   var t=document.createElement('div');t.className='toast warn';
   var sp=document.createElement('span');sp.textContent=msg;
   var b=document.createElement('button');b.type='button';b.textContent='تراجع';
   b.style.cssText='margin-inline-start:10px;font:inherit;font-weight:800;color:inherit;background:transparent;border:0;text-decoration:underline;cursor:pointer';
   b.onclick=function(){try{fn()}catch(e){};if(t.parentNode)t.parentNode.removeChild(t)};
-  t.appendChild(sp);t.appendChild(b);$('#toasts').appendChild(t);
+  t.appendChild(sp);t.appendChild(b);pushToast(t);
   setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},6000);
 }
 function toast(msg,type){
   var t=document.createElement('div');
   t.className='toast '+(type||'');
   t.textContent=msg;
-  $('#toasts').appendChild(t);
+  pushToast(t);
   setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},3200);
 }
 function openModal(title,renderFn,opt){
@@ -2872,7 +2904,7 @@ function closeModal(){
   var m=modals.pop();if(!m)return;
   saveFlush();
   m.el.remove();render();
-  if(!modals.length)tourHold=false;
+  if(!modals.length){tourHold=false;var tb=$('#toasts');if(tb)tb.classList.remove('up')}
   var u=modals[modals.length-1];if(u)fillModal(u);
   setTimeout(maybeTour,90);
 }
@@ -3362,7 +3394,7 @@ function vToday(){
       '<div class="hero-stat"><div><small>خرج النهارده</small><b>'+money(cout)+'</b></div></div>'+
     '</div>'+
     '<div class="hero-note">الصافي = دخل − خرج</div>'+
-    (dueN>0?'<button class="btn sm block mt8" data-act="goCollect">'+I('money','sm')+' تحصيل — عليهم '+money(dueSum)+'</button>':'')+'</section>';
+    (dueN>0?'<button class="btn sm block mt8" data-act="goCollect">'+I('money','sm')+' تحصيل — متأخرات طلبة النهارده '+money(dueSum)+'</button>':'')+'</section>';
 
   /* حضور النهارده */
   h+='<div class="sec"><h2><span class="sec-bar"></span>حضور النهارده</h2></div>';
@@ -3383,8 +3415,8 @@ function vToday(){
       var one=(PR.groups.length===1),g0=PR.groups[0];
       var bh=one?((g0.left<0?'تحصيل المجموعة متأخر '+nDay(-g0.left):(g0.left>0?'باقي '+nDay(g0.left)+' على تحصيل المجموعة':'تحصيل المجموعة النهارده'))+' — «'+esc(g0.g.name)+'»')
                :(PR.daysLeft<0?('تحصيل الشهر متأخر '+nDay(-PR.daysLeft)):(PR.daysLeft>0?'باقي '+nDay(PR.daysLeft)+' على تحصيل الشهر':'تحصيل الشهر النهارده'));
-      var bs=one?('المجموعة دي عليها '+money(g0.D.due)+' · لسه '+notPaid(g0.D.unpaid))
-               :(nGrp(PR.groups.length)+' · عليهم '+money(PR.due)+' · لسه '+notPaid(PR.unpaid));
+      var bs=one?('المجموعة دي عليها '+money(g0.D.due)+' لشهر '+fmtMonth(g0.m)+' · لسه '+notPaid(g0.D.unpaid))
+               :(nGrp(PR.groups.length)+' · عليهم '+money(PR.due)+' لشهر '+fmtMonth(PR.groups[0].m)+' · لسه '+notPaid(PR.unpaid));
       h+='<div class="alert info">'+I('bell','sm al-ic')+'<div class="sp"><b>'+bh+'</b><span>'+bs+'</span></div><button class="btn sm" data-act="payDetails">التفاصيل</button></div>';
     }
     up.forEach(function(u){
@@ -3449,6 +3481,7 @@ function missedSessions(){
 }
 function sessCard(s){
   var g=gById(s.groupId),indiv=(g.type==='individual'),ro=rosterOf(s),stt=sessState(s);
+  var mkSt=(s.kind==='makeup'&&s.mkStudent)?stById(s.mkStudent):null;
   var st0=indiv?ro[0]:null;
   var dur=indiv?sessMinutes(s,g):(+s.duration||60);
   var end=addMin(s.time,dur);
@@ -3461,7 +3494,7 @@ function sessCard(s){
     h+='<div class="sess-meta"><span>'+I('money','sm')+num(g.hourRate)+' ج/ساعة</span><span>'+I('clock','sm')+fmtTime(s.time)+'</span><span>'+I('pin','sm')+esc(placeLabel(g))+'</span></div>';
   }else{
     h+='<div class="sess-head"><h3>'+esc(g.name)+'</h3><span class="badge '+stt[1]+'">'+stt[0]+'</span></div>';
-    h+='<div class="sess-meta"><span>'+I('pin','sm')+esc(placeLabel(g))+'</span><span>'+I('students','sm')+nStu(ro.length)+'</span>'+(s.extra?'<span class="badge acc">إضافية</span>':'')+'</div>';
+    h+='<div class="sess-meta"><span>'+I('pin','sm')+esc(placeLabel(g))+'</span><span>'+I('students','sm')+nStu(ro.length)+'</span>'+(s.kind==='makeup'?'<span class="badge ok">تعويضية'+(mkSt?' – '+esc(mkSt.name):'')+'</span>':(s.extra?'<span class="badge acc">إضافية</span>':''))+'</div>';
   }
   var manual=(!indiv&&startModeOf(g)==='manual'&&!sessStarted(s)&&s.status!=='cancelled');
   h+='<div class="row wrapx">'+(manual
@@ -3485,6 +3518,15 @@ ACT.startSess=function(el){
 ACT.att=function(el){openAtt(el.getAttribute('data-sid'),el.getAttribute('data-date'))};
 function openAtt(sid,date){openModal('تسجيل الحضور',function(){return attBody(sid,date)},{full:true})}
 function findSess(sid,date){return getSessionById(sid)||daySessions(date).filter(function(x){return x.id===sid})[0]||null}
+function makeupBanner(s,g){
+  var st=s.mkStudent?stById(s.mkStudent):null;
+  var free=makeupFree(s,g);
+  return '<div class="alert '+(free?'info':'warn')+' mt8">'+I('money','sm al-ic')+'<div class="sp"><b>'+(free?'تعويضية مجانية':'تعويضية بفلوس')+'</b><span>'+
+    (st?esc(st.name)+' — ':'')+
+    (free?'الحصة اللي بيتعوّض عنها الطالب ده كانت متحسبة، فالتعويضية مش هتتحسب تاني.'
+         :'الحصة اللي بيتعوّض عنها ما كانتش متحسبة (الطالب أخطر قبل المهلة)، فالتعويضية دي هتتحسب بسعر الحصة.')+
+    '</span></div></div>';
+}
 function attBody(sid,date){
   var s=findSess(sid,date);if(!s)return '<p class="muted">الحصة مش موجودة</p>';
   var g=gById(s.groupId);if(!g)return '<p class="muted">المجموعة اتحذفت</p>';
@@ -3498,6 +3540,7 @@ function attBody(sid,date){
     (scx?'<div class="alert mt8">'+I('bell','sm al-ic')+'<div class="sp"><b>الحصة دي ملغية'+(s.cancelReason?' – '+esc(cancelReasonLabel(s.cancelReason)):'')+'</b><span>مش بتتحسب غياب ومفيش استحقاق عليها.'+(s.cancelNote?' · '+esc(s.cancelNote):'')+'</span></div></div>'
       :'<div class="row wrapx mt8"><span class="badge ok">حاضر '+dg(pres)+'</span><span class="badge bad">غايب '+dg(abs)+'</span>'+(cxl?'<span class="badge warn">ملغية '+dg(cxl)+'</span>':'')+'<span class="badge">'+esc(POLICIES[pol.p])+(pol.p==='notice'?' ('+dg(pol.h)+' س)':'')+'</span></div>')+
     (!scx&&g.priceMode==='month'&&!indiv?'<div class="small muted mt8">ضمن الاشتراك الشهري — الغياب مش بيغيّر قيمة الاشتراك</div>':'')+
+    (!scx&&s.kind==='makeup'?makeupBanner(s,g):'')+
     '</div>';
   if(indiv&&!scx){
     var cur=sessMinutes(s,g);
@@ -3522,7 +3565,8 @@ function attBody(sid,date){
       h+='<div class="mk"><button class="p '+(stCls==='p'?'on':'')+'" data-act="mark" data-v="p" '+attrs+'>'+I('check','sm')+' حاضر</button><button class="a '+(stCls==='a'?'on':'')+'" data-act="mark" data-v="a" '+attrs+'>'+I('x','sm')+' غايب</button></div>';
       if(r&&r.status==='a'&&pol.p==='notice'){
         var ntTxt='اتبلغ إمتى؟',ntOn=false;
-        if(r.notice&&r.noticeAt&&String(r.noticeAt).indexOf(' ')>0){var hm=hmOf(r.noticeAt);if(hm){ntTxt=fmtTime(hm);ntOn=true}}
+        if(r.notice&&r.nun){ntTxt='مش معروف';ntOn=true}
+        else if(r.notice&&r.noticeAt&&String(r.noticeAt).indexOf(' ')>0){var hm=hmOf(r.noticeAt);if(hm){ntTxt=fmtTime(hm);ntOn=true}}
         h+='<div class="seg mt8"><button class="'+(r.notice?'on':'')+'" data-act="notice" data-v="1" '+attrs+'>أخطر</button><button class="'+(!r.notice?'on':'')+'" data-act="notice" data-v="0" '+attrs+'>من غير إخطار</button><button type="button" class="nchip'+(ntOn?' on':'')+'" data-act="nopen" '+attrs+'>'+I('edit','sm')+ntTxt+'</button></div>';
       }
       h+='<button class="mkx '+(stCls==='x'?'on':'')+'" data-act="markX" '+attrs+'>'+I('x','sm')+' '+(stCls==='x'?'ملغية – اضغط للتراجع':'إلغاء الحصة للطالب')+'</button>';
@@ -3563,12 +3607,13 @@ ACT.nopen=function(el){
   var g=gById(s.groupId),pol=policyOf(g);
   var dv,tv;
   if(r.noticeAt&&String(r.noticeAt).indexOf(' ')>0){dv=String(r.noticeAt).slice(0,10);tv=hmOf(r.noticeAt)||''}
-  else{var n0=new Date();dv=s.date;tv=pad(n0.getHours())+':'+pad(n0.getMinutes())}
+  else{dv=s.date;tv=''}
   openModal('اتبلغ إمتى؟',function(){
     return '<div class="grid2"><div class="field"><label for="nt_d">التاريخ</label><input id="nt_d" type="date" data-chg="ntd" value="'+dv+'"></div>'+
       '<div class="field"><label for="nt_t">الساعة</label><input id="nt_t" type="time" value="'+tv+'"></div></div>'+
       '<div class="xs muted mb12" id="nt_h" style="text-align:start">'+fmtDate(dv)+'</div>'+
       '<p class="xs muted mb12">وقت الإخطار هو اللي يحدد إذا كان الغياب يتحسب ولا لأ. قبل الحصة بـ'+dg(pol.h)+' ساعة أو أكتر ← مش بيتحسب.</p>'+
+      '<p class="xs muted mb12">لو مش فاكر الوقت بالظبط سيب الساعة فاضية — التطبيق مش عارف الوقت لوحده. الغياب ساعتها بيتحسب من غير فلوس، والشريحة هتقول «مش معروف».</p>'+
       '<button class="btn pri block" data-act="nsave" data-sid="'+sid+'" data-date="'+date+'" data-st="'+stId+'">حفظ وقت الإخطار</button>';
   });
 };
@@ -3579,10 +3624,15 @@ ACT.nsave=function(el){
   var r=attRec(s.id,stId);if(!r)return;
   var d=$('#nt_d')?$('#nt_d').value:'',t=$('#nt_t')?$('#nt_t').value:'';
   if(!d){toast('اختار التاريخ','bad');return}
-  var nts=tsOf(d,t||'00:00');
-  if(nts!==null&&nts>Date.now()+60000){toast('وقت الإخطار ما ينفعش يكون في المستقبل','bad');return}
-  r.notice=true;r.noticeAt=d+' '+(t||'00:00');r.nver='147';
-  r.nchg=noticeLate(gById(s.groupId),r)?1:0;
+  if(t){
+    var nts=tsOf(d,t);
+    if(nts!==null&&nts>Date.now()+60000){toast('وقت الإخطار ما ينفعش يكون في المستقبل','bad');return}
+    r.notice=true;r.noticeAt=d+' '+t;r.nver='147';r.nun='';
+    r.nchg=noticeLate(gById(s.groupId),r)?1:0;
+  }else{
+    /* الوقت مش معروف: بنسجّله صريح، والغياب مش بيتحسب لحد ما المعلّم يحدد الوقت */
+    r.notice=true;r.noticeAt=d;r.nver='147';r.nun=1;r.nchg=0;
+  }
   syncCharge(s,stById(stId));rebuildAllocations();save();
   closeModal();rerenderModal();toast('اتحفظ وقت الإخطار','ok');
 };
@@ -3592,9 +3642,9 @@ ACT.notice=function(el){
   var r=attRec(s.id,stId);if(!r)return;
   /* 1.3.47: بيتسجل الوقت الحقيقي للحظة التسجيل — والتصحيح من الشريحة */
   r.notice=(v==='1');
-  if(r.notice){var n=new Date();r.noticeAt=ymd(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());r.nver='147';
+  if(r.notice){var n=new Date();r.noticeAt=ymd(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());r.nver='147';r.nun='';
     r.nchg=noticeLate(gById(s.groupId),r)?1:0}
-  else{r.noticeAt='';r.nver='';r.nchg=''}
+  else{r.noticeAt='';r.nver='';r.nchg='';r.nun=''}
   syncCharge(s,stById(stId));rebuildAllocations();save();rerenderModal();
 };
 ACT.markAll=function(el){
