@@ -3311,6 +3311,15 @@ function upcomingSessions(){
   });
   return out;
 }
+/* 1.3.51: سطر واحد للتنبيه وللتوست — نفس الكلام ونفس الضمير ونفس الشهر */
+function payAlertLines(PR){
+  var one=(PR.groups.length===1),g0=PR.groups[0];
+  var bh=one?((g0.left<0?'تحصيل المجموعة متأخر '+nDay(-g0.left):(g0.left>0?'باقي '+nDay(g0.left)+' على تحصيل المجموعة':'تحصيل المجموعة النهارده'))+' — «'+esc(g0.g.name)+'»')
+           :(PR.daysLeft<0?('تحصيل الشهر متأخر '+nDay(-PR.daysLeft)):(PR.daysLeft>0?'باقي '+nDay(PR.daysLeft)+' على تحصيل الشهر':'تحصيل الشهر النهارده'));
+  var bs=one?('المجموعة دي عليها '+money(g0.D.due)+' لشهر '+fmtMonth(g0.m)+' · لسه '+notPaid(g0.D.unpaid))
+           :(nGrp(PR.groups.length)+' · عليهم '+money(PR.due)+' لشهر '+fmtMonth(PR.groups[0].m)+' · لسه '+notPaid(PR.unpaid));
+  return {bh:bh,bs:bs};
+}
 function payReminderState(){
   var t=today(),d0=parseDate(t),tm=thisMonth(),pm=prevMonthOf(tm);
   var groups=[],due=0,unpaid=0;
@@ -3402,7 +3411,7 @@ function vToday(){
     '<div class="stat ok center"><span>حاضر</span><b>'+dg(pres)+'</b></div>'+
     '<div class="stat bad center"><span>غايب</span><b>'+dg(abs)+'</b></div>'+
     '<div class="stat center"><span>لسه ما اتسجّلش</span><b>'+dg(left)+'</b></div>'+
-    '<div class="stat warn center"><span>متأخرات حصص النهارده ('+dg(dueN)+')</span><b>'+money(dueSum)+'</b></div>'+
+    '<div class="stat warn center"><span>متأخرات طلبة النهارده ('+dg(dueN)+')</span><b>'+money(dueSum)+'</b></div>'+
   '</div>';
 
   /* تنبيهات */
@@ -3412,11 +3421,7 @@ function vToday(){
   if(PR||alerts.length||up.length){
     h+='<div class="sec"><h2><span class="sec-bar"></span>تنبيهات</h2></div>';
     if(PR){
-      var one=(PR.groups.length===1),g0=PR.groups[0];
-      var bh=one?((g0.left<0?'تحصيل المجموعة متأخر '+nDay(-g0.left):(g0.left>0?'باقي '+nDay(g0.left)+' على تحصيل المجموعة':'تحصيل المجموعة النهارده'))+' — «'+esc(g0.g.name)+'»')
-               :(PR.daysLeft<0?('تحصيل الشهر متأخر '+nDay(-PR.daysLeft)):(PR.daysLeft>0?'باقي '+nDay(PR.daysLeft)+' على تحصيل الشهر':'تحصيل الشهر النهارده'));
-      var bs=one?('المجموعة دي عليها '+money(g0.D.due)+' لشهر '+fmtMonth(g0.m)+' · لسه '+notPaid(g0.D.unpaid))
-               :(nGrp(PR.groups.length)+' · عليهم '+money(PR.due)+' لشهر '+fmtMonth(PR.groups[0].m)+' · لسه '+notPaid(PR.unpaid));
+      var PL=payAlertLines(PR),bh=PL.bh,bs=PL.bs;
       h+='<div class="alert info">'+I('bell','sm al-ic')+'<div class="sp"><b>'+bh+'</b><span>'+bs+'</span></div><button class="btn sm" data-act="payDetails">التفاصيل</button></div>';
     }
     up.forEach(function(u){
@@ -3523,8 +3528,8 @@ function makeupBanner(s,g){
   var free=makeupFree(s,g);
   return '<div class="alert '+(free?'info':'warn')+' mt8">'+I('money','sm al-ic')+'<div class="sp"><b>'+(free?'تعويضية مجانية':'تعويضية بفلوس')+'</b><span>'+
     (st?esc(st.name)+' — ':'')+
-    (free?'الحصة اللي بيتعوّض عنها الطالب ده كانت متحسبة، فالتعويضية مش هتتحسب تاني.'
-         :'الحصة اللي بيتعوّض عنها ما كانتش متحسبة (الطالب أخطر قبل المهلة)، فالتعويضية دي هتتحسب بسعر الحصة.')+
+    (free?'الحصة الأصلية متحسبة على الطالب (أو جوه الاشتراك الشهري)، فالتعويضية دي مش هتتحسب تاني.'
+         :'الحصة الأصلية مش متحسبة على الطالب، فالتعويضية دي هتتحسب بسعر الحصة.')+
     '</span></div></div>';
 }
 function attBody(sid,date){
@@ -3613,7 +3618,7 @@ ACT.nopen=function(el){
       '<div class="field"><label for="nt_t">الساعة</label><input id="nt_t" type="time" value="'+tv+'"></div></div>'+
       '<div class="xs muted mb12" id="nt_h" style="text-align:start">'+fmtDate(dv)+'</div>'+
       '<p class="xs muted mb12">وقت الإخطار هو اللي يحدد إذا كان الغياب يتحسب ولا لأ. قبل الحصة بـ'+dg(pol.h)+' ساعة أو أكتر ← مش بيتحسب.</p>'+
-      '<p class="xs muted mb12">لو مش فاكر الوقت بالظبط سيب الساعة فاضية — التطبيق مش عارف الوقت لوحده. الغياب ساعتها بيتحسب من غير فلوس، والشريحة هتقول «مش معروف».</p>'+
+      '<p class="xs muted mb12">لو مش فاكر الوقت بالظبط سيب الساعة فاضية — التطبيق مش عارف الوقت لوحده. الغياب ساعتها مش هيتحسب على ولي الأمر، وهتلاقي مكتوب «مش معروف» جنب اسم الطالب.</p>'+
       '<button class="btn pri block" data-act="nsave" data-sid="'+sid+'" data-date="'+date+'" data-st="'+stId+'">حفظ وقت الإخطار</button>';
   });
 };
@@ -5723,7 +5728,7 @@ function checkReminders(){
   if(PR&&!remindedPay[PR.key]){
     remindedPay={};
     remindedPay[PR.key]=1;
-    toast((PR.daysLeft<0?('التحصيل متأخر '+nDay(-PR.daysLeft)+': '):(PR.daysLeft>0?'باقي '+nDay(PR.daysLeft)+' على التحصيل: ':'التحصيل النهارده: '))+(PR.groups.length===1?('«'+PR.groups[0].g.name+'» عليهم '+money(PR.groups[0].D.due)+' · لسه '+notPaid(PR.groups[0].D.unpaid)):(nGrp(PR.groups.length)+' عليهم '+money(PR.due)+' · لسه '+notPaid(PR.unpaid))),'warn');
+    var PLT=payAlertLines(PR);toast(PLT.bh+' — '+PLT.bs,'warn');
   }
 }
 function tick(){
