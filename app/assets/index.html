@@ -2804,6 +2804,7 @@ function openModal(title,renderFn,opt){
   $('h2',el).textContent=title;
   var m={el:el,render:renderFn,static:!!opt.static,filled:false,after:opt.after};
   modals.push(m);$('#modalRoot').appendChild(el);fillModal(m);
+  var _tb=$('#toasts');if(_tb)_tb.classList.add('up');
   el.addEventListener('mousedown',function(e){if(e.target===el&&!opt.static)closeModal()});
   setTimeout(maybeTour,90);
   return m;
